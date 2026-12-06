@@ -60,6 +60,7 @@ function reasonText(world: World, m: Memory): string {
   const who = m.about != null ? (getSettler(world, m.about)?.name ?? "a friend") : "a friend";
   switch (m.kind) {
     case "heard_aftermath": return "I heard what the Hand did. I did not see it myself.";
+    case "saw_rival_protect": return "The violet presence put out the fire at the near cottage.";
     case "saw_rival_answer": return `I saw the violet presence strike ${m.place}.`;
     case "blocked_rival": return `The Hand stopped the violet omen at ${m.place}.`;
     case "heard_dream": return "I heard the dream at the hearth.";

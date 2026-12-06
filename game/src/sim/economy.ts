@@ -228,6 +228,7 @@ export function computeOutcome(world: World, survivedYear: boolean): Outcome {
   if (counter?.outcome==="blocked") lines.push(counter.guardedByHand ? "The Hand stopped the rival's second strike." : "Wet ground absorbed the rival's second strike.");
   if (counter?.outcome==="struck") lines.push(counter.kind==="dry-field" ?
     "The violet presence dried the wheat field." : "The violet presence set fire to the granary.");
+  if (world.chapter?.rivalHearth?.savedAt != null) lines.push("The violet presence put out the fire at the near cottage.");
   const rebuilt = world.chapter ? world.sites.filter(s=>s.kind==="rebuild" && s.done).length : 0;
   if (rebuilt) lines.push(`Villagers rebuilt ${rebuilt} ${rebuilt===1 ? "home" : "homes"} after the fire.`);
   if (world.chapter?.island?.harvest?.receivedAt != null) lines.push("A Far Reach harvest brought six meals to the granary.");

@@ -54,6 +54,7 @@ export type Resource = "wood" | "food" | "water";
 
 export type MemoryKind =
   | "saw_rival_answer"
+  | "saw_rival_protect"
   | "blocked_rival"
   | "saw_reach_gift"
   | "heard_aftermath"
@@ -368,6 +369,8 @@ export interface World {
 }
 
 export type WorldEvent =
+  | { type:"rival_hearth_warning" }
+  | { type:"rival_hearth_saved"; cells:number }
   | { type:"rival_warning"; kind:RivalKind; x:number;z:number }
   | { type:"rival_answer"; kind:RivalKind; outcome:RivalOutcome; guardedByHand:boolean }
   | { type: "island_mark"; painter: number }

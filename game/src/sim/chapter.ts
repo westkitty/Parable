@@ -1,4 +1,5 @@
 import { recordRivalChoice, stepRivalAnswer, type RivalAnswer, type RivalChoice } from "./rival-answer";
+import { stepRivalHearth, type RivalHearth } from "./rival-hearth";
 import type { IslandProgress } from "./island";
 import { SIM_DT, SIM_HZ } from "../config";
 import type { PathFn } from "../nav/grid";
@@ -31,6 +32,7 @@ export interface Chapter {
   counterChoice?: RivalChoice;
   counterOrigin?: {x:number;z:number};
   counter?: RivalAnswer;
+  rivalHearth?: RivalHearth;
 }
 
 export function startChapter(world: World): void {
@@ -172,6 +174,7 @@ export function stepChapterValley(world: World): void {
     if (threat) chapterAid(world, "sanctuary", threat.x, threat.z, "you sheltered a house beside the fire");
   }
   stepRivalAnswer(world);
+  stepRivalHearth(world);
 }
 
 export function chapterAid(world: World, kind: "rain" | "firebreak" | "sanctuary", x: number, z: number, reason: string): void {

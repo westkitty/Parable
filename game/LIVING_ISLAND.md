@@ -34,3 +34,7 @@ When a home burns down, two pale stones appear on its approach. Click between th
 ## The Rival's Answer
 
 After the first violet fire, your first effective defense can draw one reply. Rain pulls the rival toward the wheat; a working ward or a laid firebreak draws it toward the granary. Find the hovering violet shards and click the ground beneath them to read the threat. You have time to soak or shelter that ground before it lands. Merely holding a cloud does not count. The warning waits while you visit the Far Reach; it carries through the current save. The granary only loses actual food while it burns, and rain can still help wheat after a strike.
+
+## The Second Hearth
+
+After the bell, look for the small violet cairn just northeast of the cottage nearest the firebreak. If fire threatens that cottage, violet gathers there. You can still answer with Rain yourself. If the fire is still there after a short warning, the rival puts it out once that year. Click the cairn to inspect it. A nearby witness can remember who put out the fire, and you can read the result in the year-end account. The mark does not promise protection for the rest of the valley.

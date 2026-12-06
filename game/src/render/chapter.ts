@@ -1,6 +1,7 @@
 import { GRANARY_RECEIVING, HOME_WAY, REACH_WAY, REACH_SHRINE, REACH_FREIGHT, VALLEY_FREIGHT } from "../sim/island";
 import * as THREE from "three";
 import { ReachGarden } from "./reach-garden";
+import { RIVAL_CAIRN, RIVAL_HOME, HEARTH_WARD_RADIUS } from "../sim/rival-hearth";
 import { RIVAL_BANDS, RIVAL_WARNING } from "../sim/rival-answer";
 import { drawGesture } from "./glyphs";
 import { BREAK, CATCH, HEARTH, SECOND_ALTAR, CHAPTER_FIRE } from "../sim/chapter";
@@ -26,6 +27,8 @@ export class ChapterView {
   private glyphs = new THREE.Group();
   private counterRing = this.ring(RIVAL_BANDS["dry-field"],4.1,"#bc7cff");
   private counterSign = new THREE.Group();
+  private rivalCairn = new THREE.Group();
+  private hearthWard = this.ring(RIVAL_HOME,HEARTH_WARD_RADIUS,"#d3abff");
   private rivalArrival = -12;
   private homeArch = this.ring(HOME_WAY,2.0,"#afd9f1");
   private reachArch = this.ring(REACH_WAY,2.0,"#f1c88b");
@@ -128,6 +131,15 @@ export class ChapterView {
     const shard=new THREE.OctahedronGeometry(0.44,0);
     const violet=new THREE.MeshBasicMaterial({color:"#c596ff"});
     const shadow=new THREE.MeshBasicMaterial({color:"#6a3c9e"});
+    const marker = new THREE.Mesh(shard, violet);
+    marker.scale.set(0.8, 1.65, 0.8);
+    marker.position.y=1.1;
+    const socket = new THREE.Mesh(stone, stony);
+    socket.scale.set(0.65,0.5,0.65);
+    socket.position.y=0.29;
+    this.rivalCairn.position.set(RIVAL_CAIRN.x,terrainHeight(RIVAL_CAIRN.x,RIVAL_CAIRN.z),RIVAL_CAIRN.z);
+    this.rivalCairn.add(socket,marker);
+    this.group.add(this.rivalCairn);
     for(let i=0;i<5;i++){
       const a=i*Math.PI*0.4;
       const m=new THREE.Mesh(shard,i%2?violet:shadow);
@@ -157,6 +169,10 @@ export class ChapterView {
     if (!c) return;
     this.relay.visible = !c.opened;
     const ways=c.rival==="answered";
+    this.rivalCairn.visible=ways;
+    const hearth=c.rivalHearth;
+    this.hearthWard.visible=ways && !!hearth && (hearth.savedAt===null || world.tick-hearth.savedAt<40);
+    this.hearthWard.material.opacity=hearth?.savedAt!=null ? 0.64 : still ? 0.83 : 0.68+0.13*Math.sin(t*3);
     this.homeArch.visible=ways;
     this.reachArch.visible=ways;
     this.reachAltar.visible=ways;

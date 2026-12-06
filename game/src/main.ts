@@ -1,5 +1,6 @@
 import { BASKET_HALF_Y, GRANARY_RECEIVING, REACH_FREIGHT, chooseMark, crossReach, finishStudy, HOME_WAY, island, localCost, pourStudy, REACH, REACH_BASIN, REACH_SHRINE, REACH_WAY, reserveStudy, upgradeStudy, type GodMark, type HeldCharge } from "./sim/island";
 import { startChapter, BREAK, CATCH, SECOND_ALTAR, CHAPTER_FIRE } from "./sim/chapter";
+import { RIVAL_CAIRN, RIVAL_HOME } from "./sim/rival-hearth";
 import { RIVAL_BANDS } from "./sim/rival-answer";
 import { ChapterView } from "./render/chapter";
 import * as THREE from "three";
@@ -447,6 +448,13 @@ async function boot(): Promise<void> {
 
   function interactWorld(ground: THREE.Vector3 | null): boolean {
     if (!ground) return false;
+    if (!held && world.chapter?.rival==="answered" && Math.hypot(ground.x-RIVAL_CAIRN.x,ground.z-RIVAL_CAIRN.z)<2.1) {
+      const ward=world.chapter.rivalHearth;
+      chapterSays(ward?.savedAt != null ? "The violet presence put out the fire here." :
+        ward ? "Violet is gathering at this cottage. It sees the fire too." :
+        "A violet mark stands beside the near cottage.",RIVAL_CAIRN.x,RIVAL_CAIRN.z,6);
+      return true;
+    }
     const counter=world.chapter?.counter;
     if(counter && counter.outcome===null) {
       const p=RIVAL_BANDS[counter.kind];
@@ -884,6 +892,11 @@ async function boot(): Promise<void> {
           chapterView?.onRival(time);
           chapterSays("Another presence has thrown the bell aside. The twin uprights still answer.", CATCH.x, CATCH.z, 8);
         }
+      } else if (e.type==="rival_hearth_warning") {
+        if (island(world)?.travel !== "reach") chapterSays("The violet presence has turned toward the near cottage.",RIVAL_HOME.x,RIVAL_HOME.z,5);
+      } else if (e.type==="rival_hearth_saved") {
+        sparkle(RIVAL_HOME.x,RIVAL_HOME.z,4,[0.64,0.43,0.95]);
+        if (island(world)?.travel !== "reach") chapterSays("The violet presence put out the fire here.",RIVAL_HOME.x,RIVAL_HOME.z,7);
       } else if (e.type==="rival_warning") {
         chapterSays(e.kind==="dry-field" ?
           "It saw your rain. Look for violet over the wheat." :
