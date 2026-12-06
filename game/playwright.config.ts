@@ -11,7 +11,7 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4174/",
     viewport: { width: 1440, height: 900 },
-    video: { mode: "on", size: { width: 1440, height: 900 } },
+    video: process.env.PW_NO_VIDEO === "1" ? "off" : { mode: "on", size: { width: 1440, height: 900 } },
     launchOptions: {
       executablePath: process.env.PW_CHROMIUM_PATH || undefined,
       args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"],

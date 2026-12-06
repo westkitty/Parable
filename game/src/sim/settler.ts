@@ -59,6 +59,10 @@ const FEELING_WORD: Record<Feeling, string> = {
 function reasonText(world: World, m: Memory): string {
   const who = m.about != null ? (getSettler(world, m.about)?.name ?? "a friend") : "a friend";
   switch (m.kind) {
+    case "heard_dream": return "I heard the dream at the hearth.";
+    case "saw_firebreak": return "The Hand opened a strip of bare earth.";
+    case "saw_house_warded": return "The Hand sheltered a house beside the flames.";
+    case "saw_rain_quench": return "I saw the Hand put rain over the fire.";
     case "saw_fire":
       return m.causedByGod ? `your fire took ${m.place}` : `fire at ${m.place}`;
     case "was_carried_gently":
@@ -306,7 +310,7 @@ export function stepSettler(world: World, s: Settler, findPath: PathFn): void {
   if (!village && s.state !== "flee" && s.state !== "cower" && s.state !== "recover") {
     const fire = nearestBurning(world.fire, s.x, s.z, WITNESS_RADIUS);
     if (fire && lineOfSight(s.x, s.z, fire.x, fire.z)) {
-      remember(world, s, "saw_fire", placeName(fire.x, fire.z), world.tick <= world.godFireUntil || world.fire.cause[fire.idx] === 1, "scared");
+      remember(world, s, "saw_fire", placeName(fire.x, fire.z), (!world.chapter && world.tick <= world.godFireUntil) || world.fire.cause[fire.idx] === 1, "scared");
       startFlee(world, s, fire.x, fire.z, findPath);
       return;
     }

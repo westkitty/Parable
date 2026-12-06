@@ -1,3 +1,5 @@
+import type { Chapter } from "./chapter";
+
 export type ItemKind = "log" | "fireball" | "bellstone";
 export type ItemState = "loose" | "held" | "carried" | "stacked" | "gone";
 
@@ -49,6 +51,10 @@ export type Job = "woodcutter" | "hauler" | "builder" | "farmer" | "water" | "ca
 export type Resource = "wood" | "food" | "water";
 
 export type MemoryKind =
+  | "heard_dream"
+  | "saw_firebreak"
+  | "saw_house_warded"
+  | "saw_rain_quench"
   | "was_healed"
   | "struck_by_lightning"
   | "saw_golem"
@@ -319,6 +325,7 @@ export interface Golem {
 
 export interface World {
   version: 3;
+  chapter?: Chapter;
   scenario: "solo" | "village";
   seed: number;
   tick: number;
@@ -353,6 +360,11 @@ export interface World {
 }
 
 export type WorldEvent =
+  | { type: "chapter_telling"; speaker: number; count: number }
+  | { type: "chapter_birth" }
+  | { type: "chapter_bell_move"; item: number; rival: boolean }
+  | { type: "chapter_spark_died" }
+  | { type: "chapter_aid"; kind: string; x: number; z: number }
   | { type: "ignite"; x: number; z: number; cells: number }
   | { type: "stacked"; settler: number; count: number }
   | { type: "cant_reach"; settler: number }

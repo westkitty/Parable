@@ -1,3 +1,5 @@
+import { startChapter, BREAK, CATCH, SECOND_ALTAR, CHAPTER_FIRE } from "./sim/chapter";
+import { ChapterView } from "./render/chapter";
 import * as THREE from "three";
 import { CAM_MAX_DIST, HAND_CARRY_HEIGHT, HAND_HOVER_HEIGHT, HAND_HOVER_PICK_RADIUS, MIRACLE_COST, RITUAL_ARM_MS, SIM_DT, SIM_HZ, STUDY_MURAL_S, DAY_S } from "./config";
 import { DebugOverlay, FrameStats } from "./debug/overlay";
@@ -39,7 +41,10 @@ const TEST = params.get("test") === "1";
 const SEED = Number(params.get("seed") ?? 7) || 7;
 // ?scenario=solo is the M1 sandbox (Ilse alone, free Fireball); the default is the M2-M4 village and its Dry Year.
 const SCENARIO = params.get("scenario") === "solo" ? "solo" : "village";
-const RECORDS_KEY = "parable.records.v1";
+const CHAPTER = SCENARIO === "village" && params.get("classic") !== "1" && (!TEST || params.get("chapter") === "1");
+const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const RECORDS_KEY = CHAPTER ? "parable.records.chapter-one" : "parable.records.v1";
+const SAVE_KEY = CHAPTER ? "dry-year-chapter-one" : undefined;
 const DAY_TICKS = DAY_S * SIM_HZ;
 
 type TempleMode = "world" | "flying" | "fading-in" | "chamber" | "fading-out";
@@ -114,7 +119,21 @@ async function boot(): Promise<void> {
   scene.add(ring);
 
   const findPath = makePathFinder(buildWalkable());
-  let world: World = createWorld(SEED, SCENARIO);
+  function makeWorld(): World {
+    const w = createWorld(SEED, SCENARIO);
+    if (CHAPTER) startChapter(w);
+    return w;
+  }
+  let world: World = makeWorld();
+  const chapterView = CHAPTER ? new ChapterView(scene) : null;
+  const chapterLabel = document.createElement("div");
+  chapterLabel.className = "bubble chapter-voice";
+  chapterLabel.hidden = true;
+  document.body.appendChild(chapterLabel);
+  let chapterSpeech: { text: string; x: number; y: number; z: number; end: number } | null = null;
+  function chapterSays(text: string, x: number, z: number, seconds = 5, y = terrainHeight(x, z) + 2.8): void {
+    chapterSpeech = { text, x, y, z, end: time + seconds };
+  }
   await settlerViews.sync(world);
   await villageView.init(world);
   let baseFuel = createFireGrid(world.scenario === "village").fuel;
@@ -319,7 +338,7 @@ async function boot(): Promise<void> {
       }
       return interactWorld(ground);
     },
-    blocked: () => templeMode !== "world",
+    blocked: () => templeMode !== "world" || world.chapter?.opened === false,
 
     chamberPointer(ndc, click) {
       if (templeMode !== "chamber") return;
@@ -375,6 +394,20 @@ async function boot(): Promise<void> {
 
   function interactWorld(ground: THREE.Vector3 | null): boolean {
     if (!ground) return false;
+    if (world.chapter?.opened && !world.chapter.breakBuilt && Math.hypot(ground.x - BREAK.x, ground.z - BREAK.z) < 3) {
+      chapterSays("Set a log between the posts. This strip can be cleared before the fire reaches the cottages.", BREAK.x, BREAK.z, 7);
+      return true;
+    }
+    if (world.chapter?.opened && Math.hypot(ground.x - SECOND_ALTAR.x, ground.z - SECOND_ALTAR.z) < 3) {
+      if (world.chapter.rival === "answered") chapterSays("Spiral, then a sideways wave for rain or a ring for shelter. Drop a held cloud with a left click.", SECOND_ALTAR.x, SECOND_ALTAR.z, 8);
+      else if (world.chapter.rival === "diverted") chapterSays("Seat the bell in this cradle, between the two taller stones.", SECOND_ALTAR.x, SECOND_ALTAR.z, 7);
+      else return false;
+      return true;
+    }
+    if (world.chapter?.rival === "waiting" && Math.hypot(ground.x - LAYOUT.shrine.x, ground.z - LAYOUT.shrine.z) < 3) {
+      chapterSays("Bring the carved bell stone from the trail. Set it down with an easy release.", LAYOUT.shrine.x, LAYOUT.shrine.z, 7);
+      return true;
+    }
     if (ground.distanceTo(buildings.templeDoor) < 4.5 || Math.hypot(ground.x - LAYOUT.temple.x, ground.z - LAYOUT.temple.z) < 6) {
       enterTemple();
       return true;
@@ -402,10 +435,21 @@ async function boot(): Promise<void> {
       at.divideScalar(stroke.length);
     }
     if (templeMode !== "world" || world.outcome?.ended) return false;
+    if (world.chapter?.opened === false) return false;
+    if (world.chapter?.rival === "answered" && kind === "sanctuary" &&
+        !world.learned.includes(kind) && Math.hypot(at.x - SECOND_ALTAR.x, at.z - SECOND_ALTAR.z) < 14) {
+      learn(world, "sanctuary");
+      chapterSays("A closed ring keeps fire outside. Draw it again to shelter a home.", SECOND_ALTAR.x, SECOND_ALTAR.z, 7);
+      return true;
+    }
     if (kind === "rain" && !world.learned.includes("rain") && nearShrine()) {
       // Tracing the shrine's glyph beside it teaches Rain.
       learn(world, "rain");
       note("learned rain at the shrine");
+      if (world.chapter) {
+        chapterSays("Rain is yours. A storm is building over the near field.", SECOND_ALTAR.x, SECOND_ALTAR.z, 8);
+        return true;
+      }
     }
     // Tracing a glyph beside the old-god stone that carries it (once the stone is awake) teaches it.
     const stone = world.glyphStones.find((g) => g.miracle === kind);
@@ -524,7 +568,7 @@ async function boot(): Promise<void> {
     endCard.classList.toggle("lost", !o.survived);
   }
   function restart(): void {
-    applyWorld(createWorld(SEED, world.scenario));
+    applyWorld(makeWorld());
     note("restarted");
   }
 
@@ -578,12 +622,12 @@ async function boot(): Promise<void> {
 
   async function doSave(): Promise<string> {
     const text = serialize(world, rig.state());
-    await writeSave(text);
+    await writeSave(text, SAVE_KEY);
     note(`saved ${hashWorld(world)}`);
     return hashWorld(world);
   }
   async function doLoad(): Promise<boolean> {
-    const text = await readSave();
+    const text = await readSave(SAVE_KEY);
     if (!text) return false;
     const { world: w, camera } = deserialize(text);
     applyWorld(w);
@@ -596,6 +640,7 @@ async function boot(): Promise<void> {
     held = null;
     heldCloud = null;
     world = w;
+    chapterSpeech = null;
     for (const c of world.clouds) c.held = false;
     baseFuel = createFireGrid(world.scenario === "village").fuel;
     showVillage();
@@ -668,7 +713,29 @@ async function boot(): Promise<void> {
       else if (e.type === "harvest") note(`harvest +${e.food}`);
       else if (e.type === "died") note(`${nameOf(e.settler)} died (${e.cause})`);
       else if (e.type === "learned") note(`learned ${e.miracle}`);
-      else if (e.type === "shrine_awake") note("shrine awake");
+      else if (e.type === "chapter_telling") {
+        const speaker = settlerOf(e.speaker);
+        if (speaker) chapterSays(`${speaker.name}: ${e.count === 2 ? "I dreamed there was a Hand over the valley." : e.count === 3 ? "Tell it again. Let the others hear." : "If it hears us, leave the bell for it."}`, speaker.x, speaker.z, 2.15);
+      } else if (e.type === "chapter_birth") {
+        chapterSays("Ilse: There. Over the stones. Can you see it?", 10, 19, 5);
+        sparkle(10, 19, 3, [1.2, 0.8, 0.35]);
+      } else if (e.type === "chapter_bell_move") {
+        const it = getItem(world, e.item);
+        if (it) { physics.remove(it.id); physics.sync(world); physics.place(it.id, it.p); }
+        if (e.rival) {
+          chapterView?.onRival(time);
+          chapterSays("Another presence has thrown the bell aside. The twin uprights still answer.", CATCH.x, CATCH.z, 8);
+        }
+      } else if (e.type === "chapter_spark_died") {
+        chapterSays("The first spark found no dry purchase.", CHAPTER_FIRE.x, CHAPTER_FIRE.z, 5);
+      } else if (e.type === "chapter_aid") {
+        chapterSays(e.kind === "rain" ? "Rain is falling on the flames." : e.kind === "sanctuary" ?
+          "The roof is sheltered. The fire outside still burns." : "The strip is bare. Fire can still go around it.",
+          e.x, e.z, 5);
+      } else if (e.type === "shrine_awake") {
+        note("shrine awake");
+        if (world.chapter) chapterSays("The cradle answers. Draw the spiral, then a sideways wave for rain or a ring for shelter.", SECOND_ALTAR.x, SECOND_ALTAR.z, 8);
+      }
       else if (e.type === "stone_awake") note(`${e.miracle} stone awake`);
       else if (e.type === "golem_formed") note(`golem ${e.golem} formed in the ring`);
       else if (e.type === "golem_woke") note(`golem ${e.golem} awake`);
@@ -817,7 +884,7 @@ async function boot(): Promise<void> {
     // Hand scale grows when zoomed out so it stays readable (B&W style).
     hand.group.scale.setScalar(1.0 + (rig.dist / CAM_MAX_DIST) * 1.6);
     hand.update(dt);
-    hand.group.visible = templeMode === "world" || templeMode === "flying";
+    hand.group.visible = world.chapter?.opened !== false && (templeMode === "world" || templeMode === "flying");
     ring.position.set(lastGround.x, lastGround.y + 0.08, lastGround.z);
     const ringMat = ring.material as THREE.MeshBasicMaterial;
     ringMat.opacity = hover ? 0.75 : held ? 0.2 : 0.3;
@@ -874,6 +941,15 @@ async function boot(): Promise<void> {
     if (village) villageView.update(world, dt);
     miracles.update(world, dt);
     marks.update(world, dt);
+    chapterView?.update(world, time, STILL);
+    const speech = chapterSpeech && chapterSpeech.end > time && templeMode === "world" ? chapterSpeech : null;
+    const speechPoint = speech ? new THREE.Vector3(speech.x, speech.y, speech.z).project(rig.camera) : null;
+    chapterLabel.hidden = !speechPoint || Math.abs(speechPoint.x) > 0.98 || Math.abs(speechPoint.y) > 0.95 || speechPoint.z > 1;
+    if (speech && speechPoint && !chapterLabel.hidden) {
+      chapterLabel.style.left = `${(speechPoint.x + 1) * 50}vw`;
+      chapterLabel.style.top = `${(1 - speechPoint.y) * 50}vh`;
+      if (chapterLabel.textContent !== speech.text) chapterLabel.textContent = speech.text;
+    }
     buildings.woodpile.setCount(world.woodpile.count);
     water.update(time);
     flames.update(dt);
@@ -1053,6 +1129,8 @@ async function boot(): Promise<void> {
         clouds: world.clouds.map((c) => ({ id: c.id, x: c.x, z: c.z, held: c.held, ttl: c.ttl })),
         sanctuaries: world.sanctuaries.map((x) => ({ id: x.id, x: x.x, z: x.z, ttl: x.ttl })),
         shrine: { ...world.shrine },
+        chapter: world.chapter ?? null,
+        handVisible: hand.group.visible,
         mural: { ...world.mural },
         outcome: world.outcome,
         belief: world.scenario === "village" ? villageBelief(world) : 0,

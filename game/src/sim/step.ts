@@ -1,3 +1,4 @@
+import { chapterShrine, stepChapterValley, stepOpening } from "./chapter";
 import { FIRE_IGNITE_RADIUS, MIRACLE_COST, RAIN_S, SANCTUARY_RADIUS, SANCTUARY_S, SIM_HZ } from "../config";
 import type { PathFn } from "../nav/grid";
 import { shiftBelief, witnesses } from "./belief";
@@ -12,7 +13,8 @@ import type { Item, World } from "./types";
 export function stepWorld(world: World, findPath: PathFn, opts: { settlers?: boolean } = {}): void {
   world.tick += 1;
   stepFire(world);
-  if (burningCount(world.fire) > 0 && world.godFireUntil >= world.tick - 1) world.godFireUntil = world.tick + 1;
+  // Chapter fire provenance follows each burning cell, not a global recent-cast flag.
+  if (!world.chapter && burningCount(world.fire) > 0 && world.godFireUntil >= world.tick - 1) world.godFireUntil = world.tick + 1;
   for (const item of world.items) {
     if (item.state !== "loose") continue;
     const speed = Math.hypot(item.v[0], item.v[1], item.v[2]);
@@ -23,8 +25,10 @@ export function stepWorld(world: World, findPath: PathFn, opts: { settlers?: boo
     stepMiracles(world);
     stepGolems(world, findPath);
   }
-  checkShrine(world);
-  if (opts.settlers !== false) for (const s of world.settlers) stepSettler(world, s, findPath);
+  if (world.chapter) { chapterShrine(world); stepChapterValley(world); }
+  else checkShrine(world);
+  const gathering = opts.settlers !== false ? stepOpening(world, findPath) : new Set<number>();
+  if (opts.settlers !== false) for (const s of world.settlers) if (!gathering.has(s.id)) stepSettler(world, s, findPath);
   // Carried items ride on the settler's shoulder.
   for (const s of world.settlers) {
     if (s.carrying == null) continue;
@@ -99,6 +103,7 @@ export function checkShrine(world: World): void {
 export function learn(world: World, miracle: string): boolean {
   if (world.learned.includes(miracle)) return false;
   world.learned.push(miracle);
+  if (miracle === "rain" && world.chapter && !world.chapter.fireStarted) world.chapter.fireDue = world.tick + 16 * SIM_HZ;
   world.events.push({ type: "learned", miracle });
   return true;
 }

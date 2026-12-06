@@ -1,3 +1,4 @@
+import { chapterAid } from "./chapter";
 // World-level systems of the village: seasons and drought, crops, building, houses and fire,
 // rain clouds and sanctuaries, and the end of the Dry Year.
 import {
@@ -188,11 +189,14 @@ function granaryTick(world: World): void {
 
 function miraclesTick(world: World): void {
   for (const c of world.clouds) {
+    // In the chapter a carried cloud is not already raining on the landscape.
+    if (world.chapter && c.held) continue;
     c.ttl -= 1;
     if (world.tick % 4 !== 0) continue;
     const out = extinguish(world, c.x, c.z, RAIN_RADIUS, Math.round(WET_S * SIM_HZ));
     for (const p of world.plots) if (Math.hypot(p.x - c.x, p.z - c.z) < RAIN_RADIUS + 1) p.moisture = 1;
     const drought = world.climate.dryness > 0.35;
+    if (out > 0) chapterAid(world, "rain", c.x, c.z, "you set rain over the flames");
     for (const s of witnesses(world, c.x, c.z, 30)) {
       if (s.memories.some((m) => m.kind === "rain_came" && world.tick - m.tick < 30 * SIM_HZ)) continue;
       remember(world, s, "rain_came", placeName(c.x, c.z), true, "grateful");

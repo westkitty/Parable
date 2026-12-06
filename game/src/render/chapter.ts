@@ -1,0 +1,114 @@
+import * as THREE from "three";
+import { drawGesture } from "./glyphs";
+import { BREAK, CATCH, HEARTH, SECOND_ALTAR, CHAPTER_FIRE } from "../sim/chapter";
+import { LAYOUT, terrainHeight } from "../sim/terrain";
+import type { World } from "../sim/types";
+
+type Point = { x: number; z: number };
+const stony = new THREE.MeshStandardMaterial({ color: "#77685e", roughness: 0.98 });
+const cairn = new THREE.MeshStandardMaterial({ color: "#a99b80", roughness: 0.91 });
+const copper = new THREE.MeshStandardMaterial({ color: "#887257", roughness: 0.48, metalness: 0.55 });
+const cutEarth = new THREE.MeshStandardMaterial({ color: "#775136", roughness: 1 });
+
+export class ChapterView {
+  readonly group = new THREE.Group();
+  private relay = this.ring(HEARTH, 2.65, "#f9c977");
+  private offering = this.ring(LAYOUT.shrine, 2.15, "#e1b673");
+  private answer = this.ring(SECOND_ALTAR, 1.95, "#a0e3ee");
+  private catchRing = this.ring(CATCH, 1.35, "#ce9cff");
+  private breakRing = this.ring(BREAK, 1.85, "#ffc685");
+  private scar = new THREE.Group();
+  private spark = this.ring(CHAPTER_FIRE, 3.4, "#ffc27c");
+  private rival = new THREE.Group();
+  private glyphs = new THREE.Group();
+  private rivalArrival = -12;
+  constructor(scene: THREE.Scene) {
+    scene.add(this.group);
+    const stone = new THREE.DodecahedronGeometry(1, 0);
+    const buildStone = (p: Point, scale: [number, number, number], material = stony, offset = 0) => {
+      const m = new THREE.Mesh(stone, material);
+      m.position.set(p.x, terrainHeight(p.x, p.z) + offset, p.z);
+      m.scale.set(...scale);
+      m.rotation.y = (p.x * 0.63 + p.z * 0.91);
+      m.receiveShadow = true;
+      m.castShadow = true;
+      this.group.add(m);
+    };
+    // Tangible shapes identify the hearth, offering route and two different altar silhouettes.
+    for (let k = 0; k < 9; k++) {
+      const a = k * (Math.PI * 2 / 9);
+      buildStone({ x: HEARTH.x + Math.cos(a) * 2.65, z: HEARTH.z + Math.sin(a) * 2.65 }, [0.53, 0.42, 0.45], cairn, 0.1);
+    }
+    for (let j = 0; j < 22; j++) {
+      const t = j / 21;
+      const x = -12 - 36 * t + Math.sin(t * 4) * 2;
+      const z = 12 - 59 * t;
+      buildStone({ x, z }, [0.9, 0.20, 0.65], cairn, 0.02);
+      if (j % 5 === 1) buildStone({ x: x + 2.1, z }, [0.44, 1.1, 0.47], stony, 0.6);
+    }
+    buildStone(SECOND_ALTAR, [1.45, 0.83, 1.2], stony, 0.22);
+    buildStone(SECOND_ALTAR, [0.79, 0.19, 0.79], copper, 0.9);
+    for (const dx of [-2.1, 2.1]) {
+      buildStone({ x: SECOND_ALTAR.x + dx, z: SECOND_ALTAR.z - 0.8 }, [0.48, 1.8, 0.48], cairn, 1.0);
+      buildStone({ x: BREAK.x + dx, z: BREAK.z }, [0.28, 0.85, 0.28], copper, 0.45);
+    }
+    for (const [i, glyph] of (["rain", "sanctuary"] as const).entries()) {
+      const c = document.createElement("canvas"); c.width = c.height = 256;
+      const ctx = c.getContext("2d")!;
+      ctx.fillStyle = "#223742"; ctx.fillRect(0,0,256,256);
+      ctx.translate(128,128); ctx.strokeStyle = i === 0 ? "#bbe9fa" : "#ffdfad";
+      ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = 10;
+      drawGesture(ctx, glyph);
+      const texture = new THREE.CanvasTexture(c); texture.colorSpace = THREE.SRGBColorSpace;
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
+      sign.position.set(SECOND_ALTAR.x + (i === 0 ? -2.25 : 2.25),
+        terrainHeight(SECOND_ALTAR.x, SECOND_ALTAR.z) + 1.9, SECOND_ALTAR.z + 0.65);
+      this.glyphs.add(sign);
+    }
+    this.group.add(this.glyphs);
+    const g = new THREE.PlaneGeometry(1, 1);
+    g.rotateX(-Math.PI / 2);
+    for (let i = -5; i <= 5; i++) {
+      const x = BREAK.x + i * 2, z = BREAK.z;
+      const m = new THREE.Mesh(g, cutEarth);
+      m.scale.set(1.9, 1, 2.45);
+      m.position.set(x, terrainHeight(x, z) + 0.105, z);
+      m.receiveShadow = true;
+      this.scar.add(m);
+    }
+    this.group.add(this.scar);
+    const w = new THREE.IcosahedronGeometry(0.34, 0);
+    for (let j = 0; j < 9; j++) {
+      const m = new THREE.Mesh(w, new THREE.MeshBasicMaterial({ color: j % 2 ? "#bd92e8" : "#4a356b", transparent: true, opacity: 0.8 }));
+      const a = j * 2.4;
+      m.position.set(Math.cos(a) * (j / 5), (j % 4) * 0.45, Math.sin(a) * (j / 5));
+      this.rival.add(m);
+    }
+    this.rival.position.set(CATCH.x, terrainHeight(CATCH.x, CATCH.z) + 1.6, CATCH.z);
+    this.group.add(this.rival);
+  }
+  private ring(p: Point, r: number, color: string) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(r - 0.13, r, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.set(p.x, terrainHeight(p.x, p.z) + 0.13, p.z);
+    m.rotation.x = -Math.PI / 2;
+    this.group.add(m);
+    return m;
+  }
+  onRival(t: number): void { this.rivalArrival = t; }
+  update(world: World, t: number, still: boolean): void {
+    const c = world.chapter;
+    this.group.visible = !!c;
+    if (!c) return;
+    this.relay.visible = !c.opened;
+    this.offering.visible = c.opened && c.rival === "waiting";
+    this.catchRing.visible = c.rival === "diverted";
+    this.answer.visible = c.rival !== "waiting";
+    this.glyphs.visible = c.rival === "answered";
+    this.breakRing.visible = c.opened && !c.breakBuilt;
+    this.scar.visible = c.breakBuilt;
+    this.spark.visible = c.fireDue >= 0 && !c.fireStarted;
+    this.rival.visible = t - this.rivalArrival < 3.6;
+    this.rival.rotation.y = still ? 0 : t * 1.8;
+    for (const m of [this.relay, this.offering, this.answer, this.breakRing, this.spark]) m.material.opacity = still ? 0.82 : 0.66 + Math.sin(t * 1.8) * 0.16;
+  }
+}

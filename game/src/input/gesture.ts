@@ -293,7 +293,7 @@ export function analyzeGesture(raw: GesturePoint[]): GestureResult {
   return { kind: "none", reason: "unrecognised" };
 }
 
-export const LINE_TUNE = { dev: 0.04, ratio: 1.08, axis: 2.75, legDev: 0.08 };
+export const LINE_TUNE = { dev: 0.03, ratio: 1.08, axis: 3.4, legDev: 0.045 };
 /** Widest perpendicular distance of any point from the first→last chord. */
 function maxDeviation(pts: readonly GesturePoint[], a: GesturePoint, b: GesturePoint): number {
   const dx = b.x - a.x;

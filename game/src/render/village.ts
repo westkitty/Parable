@@ -440,7 +440,7 @@ export class VillageView {
     this.muralGlow.opacity = world.mural.progress >= 1 && !world.mural.read ? 0.25 + 0.2 * Math.sin(this.t * 3) : world.mural.read ? 0.12 : 0;
     // Shrine.
     const glyph = this.shrineGlyph.material as THREE.MeshBasicMaterial;
-    if (world.shrine.awakened) {
+    if (world.shrine.awakened && !world.chapter) {
       const k = world.learned.includes("rain") ? 0.8 : 1.4 + 0.5 * Math.sin(this.t * 2.4);
       glyph.color.setRGB(0.5 * k, 1.0 * k, 1.6 * k);
       this.shrineLight.intensity = 16 * k;

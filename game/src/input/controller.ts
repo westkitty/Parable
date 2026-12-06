@@ -8,10 +8,7 @@ import {
   GESTURE_MAX_STROKE_MS,
   GESTURE_POINT_STEP_PX,
   RITUAL_ARM_MS,
-  THROW_MAX_SPEED,
   THROW_MIN_SPEED,
-  THROW_SAMPLE_WINDOW_MS,
-  THROW_VERTICAL_LIFT,
 } from "../config";
 import { CameraRig, rayTerrain } from "../render/camera";
 import { Ritual, analyzeGesture, pathLength, type GesturePoint, type GestureResult, type Miracle } from "./gesture";
@@ -35,11 +32,7 @@ export interface GameApi {
   onGesture(r: GestureResult): void;
 }
 
-interface Sample {
-  x: number;
-  z: number;
-  t: number;
-}
+import { estimateThrow, type ThrowSample } from "./throw";
 
 export class Controller {
   mode: InputMode = "hover";
@@ -53,7 +46,7 @@ export class Controller {
   private leftDown: { x: number; y: number; dragging: boolean; alt: boolean } | null = null;
   private panAnchor: THREE.Vector3 | null = null;
   private orbitLast: { x: number; y: number } | null = null;
-  private samples: Sample[] = [];
+  private samples: ThrowSample[] = [];
   private stroke: (GesturePoint & { w: THREE.Vector3 | null })[] = [];
   private rightHeld = false;
   private px = 0;
@@ -67,6 +60,9 @@ export class Controller {
     canvas.addEventListener("pointerdown", (e) => this.down(e));
     window.addEventListener("pointermove", (e) => this.move(e));
     window.addEventListener("pointerup", (e) => this.up(e));
+    window.addEventListener("pointercancel", () => this.safeRelease());
+    canvas.addEventListener("lostpointercapture", (e) => { if (e.buttons !== 0) this.safeRelease(); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) this.safeRelease(); });
     canvas.addEventListener("wheel", (e) => this.wheel(e), { passive: false });
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener("auxclick", (e) => e.preventDefault());
@@ -93,7 +89,7 @@ export class Controller {
     this.px = e.clientX;
     this.py = e.clientY;
     this.updateRay(e.clientX, e.clientY);
-    this.canvas.setPointerCapture?.(e.pointerId);
+    try { this.canvas.setPointerCapture?.(e.pointerId); } catch { /* platform ended this pointer */ }
     if (this.game.blocked()) {
       if (e.button === 0) this.game.chamberPointer(this.ndc, true);
       return;
@@ -161,6 +157,7 @@ export class Controller {
         if (this.ray.intersectPlane(plane, hit) && hit.distanceTo(this.ray.origin) < 900) {
           this.game.rig.panBy(this.panAnchor.x - hit.x, this.panAnchor.z - hit.z);
           this.game.rig.camera.updateMatrixWorld();
+          this.samples = [];
         }
       }
     }
@@ -201,6 +198,9 @@ export class Controller {
   private wheel(e: WheelEvent): void {
     e.preventDefault();
     if (this.game.blocked()) return;
+    this.finishStroke(false);
+    // A zoom is camera intent, not throw momentum or a miracle stroke.
+    this.samples = [];
     const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
     this.game.rig.zoom(Math.exp(dy * 0.0014), this.ground ?? undefined);
   }
@@ -219,7 +219,11 @@ export class Controller {
     this.stroke = [];
     this.ritual.disarm();
     this.game.onTrace([], "drawing");
-    if (this.mode === "carry") this.mode = "hover";
+    this.samples = [];
+    this.leftDown = null;
+    this.panAnchor = null;
+    this.orbitLast = null;
+    this.mode = "hover";
     this.rightHeld = false;
   }
 
@@ -232,25 +236,7 @@ export class Controller {
   }
 
   releaseVelocity(t: number): { v: [number, number, number]; speed: number } {
-    const win = this.samples.filter((s) => s.t >= t - THROW_SAMPLE_WINDOW_MS);
-    const s = win.length >= 2 ? win : this.samples.slice(-2);
-    if (s.length < 2) return { v: [0, 0, 0], speed: 0 };
-    const a = s[0];
-    const b = s[s.length - 1];
-    const dt = Math.max(1, b.t - a.t) / 1000;
-    const avg = new THREE.Vector2((b.x - a.x) / dt, (b.z - a.z) / dt);
-    let peak = 0;
-    for (let i = 1; i < s.length; i += 1) {
-      const d = (s[i].t - s[i - 1].t) / 1000;
-      if (d > 0.004) peak = Math.max(peak, Math.hypot(s[i].x - s[i - 1].x, s[i].z - s[i - 1].z) / d);
-    }
-    // Stale samples mean the hand had stopped before release.
-    if (t - b.t > 90) return { v: [0, 0, 0], speed: 0 };
-    let speed = avg.length();
-    if (peak > speed * 1.4) speed = speed * 0.65 + peak * 0.35;
-    speed = Math.min(speed, THROW_MAX_SPEED);
-    const dir = avg.lengthSq() > 0 ? avg.normalize() : new THREE.Vector2();
-    return { v: [dir.x * speed, THROW_VERTICAL_LIFT + speed * 0.22, dir.y * speed], speed };
+    return estimateThrow(this.samples, t);
   }
 
   private releaseHeld(t: number, safe: boolean): void {
