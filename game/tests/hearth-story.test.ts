@@ -1,7 +1,7 @@
 import { expect,it } from "vitest";
 import { startChapter } from "../src/sim/chapter";
 import { igniteAt } from "../src/sim/fire";
-import { stepHearthStory } from "../src/sim/hearth-witness";
+import { pairedThanks, stepHearthStory } from "../src/sim/hearth-witness";
 import { deserialize,serialize } from "../src/sim/save";
 import { describeDetail } from "../src/sim/settler";
 import { createWorld } from "../src/sim/world";
@@ -40,4 +40,14 @@ it.each(["distance","fire","busy","unvisited"] as const)("won't tell the story t
   if(caseName==="unvisited") w.chapter!.hearthWitness!.visitedAt=null;
   stepHearthStory(w);
   expect(w.chapter!.hearthWitness!.telling).toBeUndefined();
+});
+
+it("paired thanks marks only two completed walks and survives a reload",()=>{
+  const w=setup(), h=w.chapter!.hearthWitness!;
+  expect(pairedThanks(w)).toBe(w.settlers[0].name);
+  h.visitedAt=null;
+  expect(pairedThanks(w)).toBeNull();
+  h.visitedAt=801;
+  const r=deserialize(serialize(w,{tx:0,tz:0,yaw:0,dist:20})).world;
+  expect(pairedThanks(r)).toBe(w.settlers[0].name);
 });

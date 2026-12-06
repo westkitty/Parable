@@ -1,3 +1,4 @@
+import { THANKS_STONES, pairedThanks } from "./sim/hearth-witness";
 import { BASKET_HALF_Y, GRANARY_RECEIVING, REACH_FREIGHT, chooseMark, crossReach, finishStudy, HOME_WAY, island, localCost, pourStudy, REACH, REACH_BASIN, REACH_SHRINE, REACH_WAY, reserveStudy, upgradeStudy, type GodMark, type HeldCharge } from "./sim/island";
 import { startChapter, BREAK, CATCH, SECOND_ALTAR, CHAPTER_FIRE } from "./sim/chapter";
 import { RIVAL_CAIRN, RIVAL_HOME } from "./sim/rival-hearth";
@@ -448,6 +449,14 @@ async function boot(): Promise<void> {
 
   function interactWorld(ground: THREE.Vector3 | null): boolean {
     if (!ground) return false;
+    const thanks = !held ? pairedThanks(world) : null;
+    if (thanks) for(const key of ["violet","hand"] as const){
+      const p=THANKS_STONES[key];
+      if(Math.hypot(ground.x-p.x,ground.z-p.z)<0.95){
+        chapterSays(`${thanks} left a stone at both places. Neither act was forgotten.`,p.x,p.z,6);
+        return true;
+      }
+    }
     if (!held && world.chapter?.rival==="answered" && Math.hypot(ground.x-RIVAL_CAIRN.x,ground.z-RIVAL_CAIRN.z)<2.1) {
       const ward=world.chapter.rivalHearth;
       chapterSays(ward?.savedAt != null ? "The violet presence put out the fire here." :

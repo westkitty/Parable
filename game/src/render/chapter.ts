@@ -1,3 +1,4 @@
+import { THANKS_STONES, pairedThanks } from "../sim/hearth-witness";
 import { GRANARY_RECEIVING, HOME_WAY, REACH_WAY, REACH_SHRINE, REACH_FREIGHT, VALLEY_FREIGHT } from "../sim/island";
 import * as THREE from "three";
 import { ReachGarden } from "./reach-garden";
@@ -28,6 +29,7 @@ export class ChapterView {
   private counterRing = this.ring(RIVAL_BANDS["dry-field"],4.1,"#bc7cff");
   private counterSign = new THREE.Group();
   private rivalCairn = new THREE.Group();
+  private thanksStones = new THREE.Group();
   private hearthSignal = new THREE.Group();
   private hearthWard = this.ring(RIVAL_HOME,HEARTH_WARD_RADIUS,"#d3abff");
   private rivalArrival = -12;
@@ -129,6 +131,16 @@ export class ChapterView {
     }
     this.rival.position.set(CATCH.x, terrainHeight(CATCH.x, CATCH.z) + 1.6, CATCH.z);
     this.group.add(this.rival,this.waystones,this.counterSign);
+    const votiveGeo=new THREE.CylinderGeometry(.29,.39,.24,7);
+    for(const k of ["hand","violet"] as const){
+      const p=THANKS_STONES[k];
+      const token=new THREE.Mesh(votiveGeo,new THREE.MeshStandardMaterial({color:k==="hand"?"#dbbe7b":"#c5a1e6",roughness:.7}));
+      token.position.set(p.x,terrainHeight(p.x,p.z)+.15,p.z);
+      token.scale.set(1.4,1,1);
+      token.receiveShadow=true;
+      this.thanksStones.add(token);
+    }
+    this.group.add(this.thanksStones);
     const shard=new THREE.OctahedronGeometry(0.44,0);
     const violet=new THREE.MeshBasicMaterial({color:"#c596ff"});
     const shadow=new THREE.MeshBasicMaterial({color:"#6a3c9e"});
@@ -179,6 +191,7 @@ export class ChapterView {
     this.relay.visible = !c.opened;
     const ways=c.rival==="answered";
     this.rivalCairn.visible=ways;
+    this.thanksStones.visible=ways && !!pairedThanks(world);
     const hearth=c.rivalHearth;
     this.hearthSignal.visible=ways && hearth?.savedAt === null;
     this.hearthWard.visible=ways && !!hearth && (hearth.savedAt===null || world.tick-hearth.savedAt<40);

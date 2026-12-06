@@ -53,4 +53,16 @@ test("same witness takes the alternate walk after a real basket delivery",async 
   await hook(page,"setCamera",{tx:2.6,tz:20,yaw:0,dist:20});
   await frames(page,3);
   await page.screenshot({path:info.outputPath("the-second-walk.jpg"),type:"jpeg"});
+  await hook(page,"stepTicks",65);
+  expect((await chapter()).chapter.hearthWitness.visitedAt).toBeGreaterThan(0);
+  const stone=await hook<XY>(page,"groundScreen",2.9,20.9);
+  await page.mouse.click(stone.x,stone.y);
+  await expect(page.locator(".chapter-voice")).toHaveText(`${person.name} left a stone at both places. Neither act was forgotten.`);
+  await page.screenshot({path:info.outputPath("the-wall-stone.jpg"),type:"jpeg"});
+  await hook(page,"setCamera",{tx:17.7,tz:10.35,yaw:0,dist:21});
+  await frames(page,3);
+  const cairn=await hook<XY>(page,"groundScreen",17.7,10.35);
+  await page.mouse.click(cairn.x,cairn.y);
+  await expect(page.locator(".chapter-voice")).toHaveText(`${person.name} left a stone at both places. Neither act was forgotten.`);
+  await page.screenshot({path:info.outputPath("the-cairn-stone.jpg"),type:"jpeg"});
 });

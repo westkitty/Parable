@@ -49,3 +49,7 @@ One grateful walk was a better signal than a meter, but treating the first rescu
 ## Word Around the Village
 
 Belief should travel through people, not a global meter. A villager who completed both walks can tell one nearby neighbour afterward. The listener can report that they heard it, not that they saw it. No rumour awards worship, changes the listener's allegiance, or travels when the speaker is working or in danger. This separates the first witness's decision from the spread of their account.
+
+## Two Stones
+
+After both visits the villager leaves two small readable tokens, so the choice can still be seen without catching the walk or reading a status panel. The wall and the cairn tell the same named story. They prove a person can be grateful to both gods while the village's formal allegiance stays undecided. The next larger step is a temple ceremony with a genuine collective consequence, not adding a village-wide score to this small encounter.

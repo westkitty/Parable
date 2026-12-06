@@ -9,6 +9,16 @@ export const RIVAL_HOME = LAYOUT.houses[0];
 export const RIVAL_CAIRN = { x: RIVAL_HOME.x + 4.5, z: RIVAL_HOME.z - 3 };
 export const HEARTH_WARD_RADIUS = 7;
 export const HEARTH_VISIT_DELAY = 8 * SIM_HZ;
+export const THANKS_STONES = {
+  violet: {x:RIVAL_CAIRN.x-0.8,z:RIVAL_CAIRN.z+1.35},
+  hand: {x:LAYOUT.mural.x+2.9,z:LAYOUT.mural.z+0.9},
+} as const;
+
+export function pairedThanks(world: World): string | null {
+  const w=world.chapter?.hearthWitness;
+  if (!w?.revised || w.visitedAt==null) return null;
+  return world.settlers.find(s=>s.id===w.settler)?.name ?? null;
+}
 
 type Actor = "hand" | "violet";
 type Deed = "rescue" | "harvest";
