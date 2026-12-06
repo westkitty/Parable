@@ -1,3 +1,4 @@
+import { pledgeOf } from "./temple-pledge";
 import { hearthWitnessOf } from "./hearth-witness";
 import { BRUISE_S, CALM_AFTER_S, MEMORY_MAX, SETTLER_FLEE_SPEED, SETTLER_WALK_SPEED, SIM_DT, SIM_HZ, WITNESS_RADIUS } from "../config";
 import type { PathFn } from "../nav/grid";
@@ -176,8 +177,13 @@ export function describeDetail(world: World, s: Settler): string {
   const report = told?.telling?.listener===s.id ?
     (told.telling.inspected ? "I saw the thank-you stone, not the rescue." :
       `Heard ${getSettler(world,told.settler)?.name ?? "a neighbour"}'s story. Did not witness both deeds.`) : "";
+  const temple = world.chapter?.templePledge;
+  const oath = pledgeOf(world,s);
+  const templeDetail = oath ? `Pledged at the temple to ${oath.side==="hand"?"the Hand":"violet"}.` :
+    temple?.listener===s.id && temple.pledgedAt!=null ? "Witnessed the pledge; made no pledge." :
+    s.task?.kind==="temple_pledge" ? "Going to take part in the temple pledge." : "";
   const fam = s.relationships.filter((r) => r.kind === "family").map((r) => getSettler(world, r.id)?.name).filter(Boolean);
-  return [parts.join(", "), belief, thanks, revised, report, fam.length ? `lives with ${fam.join(" and ")}` : ""].filter(Boolean).join(" · ");
+  return [parts.join(", "), belief, thanks, revised, report, templeDetail, fam.length ? `lives with ${fam.join(" and ")}` : ""].filter(Boolean).join(" · ");
 }
 
 export function setState(world: World, s: Settler, state: SettlerState): void {

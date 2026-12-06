@@ -1,3 +1,4 @@
+import { PLEDGE_STONE } from "./sim/temple-pledge";
 import { THANKS_STONES, pairedThanks } from "./sim/hearth-witness";
 import { BASKET_HALF_Y, GRANARY_RECEIVING, REACH_FREIGHT, chooseMark, crossReach, finishStudy, HOME_WAY, island, localCost, pourStudy, REACH, REACH_BASIN, REACH_SHRINE, REACH_WAY, reserveStudy, upgradeStudy, type GodMark, type HeldCharge } from "./sim/island";
 import { startChapter, BREAK, CATCH, SECOND_ALTAR, CHAPTER_FIRE } from "./sim/chapter";
@@ -449,6 +450,16 @@ async function boot(): Promise<void> {
 
   function interactWorld(ground: THREE.Vector3 | null): boolean {
     if (!ground) return false;
+    const pledge = !held && island(world)?.travel !== "reach" ? world.chapter?.templePledge : undefined;
+    if (pledge && Math.hypot(ground.x-PLEDGE_STONE.x,ground.z-PLEDGE_STONE.z)<1.45) {
+      const witness = getSettler(world, pledge.witness)?.name ?? "A villager";
+      const listener = getSettler(world, pledge.listener)?.name ?? "a neighbour";
+      chapterSays(pledge.pledgedAt != null ?
+        `${witness} pledged to ${pledge.side==="hand"?"the Hand":"violet"}. ${listener} bore witness to the pledge, not the deeds.` :
+        pledge.cancelled ? "The pledge was not made. The temple bears no mark." :
+        `${witness} has called ${listener} to the temple. The mark is still bare.`,PLEDGE_STONE.x,PLEDGE_STONE.z,8);
+      return true;
+    }
     const thanks = !held ? pairedThanks(world) : null;
     if (thanks) for(const key of ["violet","hand"] as const){
       const p=THANKS_STONES[key];
@@ -901,6 +912,11 @@ async function boot(): Promise<void> {
           chapterView?.onRival(time);
           chapterSays("Another presence has thrown the bell aside. The twin uprights still answer.", CATCH.x, CATCH.z, 8);
         }
+      } else if (e.type==="temple_pledge_called") {
+        if (island(world)?.travel !== "reach") chapterSays("Two villagers are due at the temple. The mark waits.",PLEDGE_STONE.x,PLEDGE_STONE.z,7);
+      } else if (e.type==="temple_pledged") {
+        if (island(world)?.travel !== "reach") chapterSays(e.side==="hand" ?
+          "The temple takes the Hand’s ring." : "The temple takes the violet diamond.",PLEDGE_STONE.x,PLEDGE_STONE.z,7);
       } else if (e.type==="chapter_hearth_ember") {
         if (island(world)?.travel !== "reach") chapterSays("An ember reached the near cottage.",RIVAL_HOME.x,RIVAL_HOME.z,5);
       } else if (e.type==="rival_hearth_warning") {

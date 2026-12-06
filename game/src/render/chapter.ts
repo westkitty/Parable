@@ -1,3 +1,4 @@
+import { PLEDGE_STONE } from "../sim/temple-pledge";
 import { THANKS_STONES, pairedThanks } from "../sim/hearth-witness";
 import { GRANARY_RECEIVING, HOME_WAY, REACH_WAY, REACH_SHRINE, REACH_FREIGHT, VALLEY_FREIGHT } from "../sim/island";
 import * as THREE from "three";
@@ -30,6 +31,10 @@ export class ChapterView {
   private counterSign = new THREE.Group();
   private rivalCairn = new THREE.Group();
   private thanksStones = new THREE.Group();
+  private pledgeMarker = new THREE.Group();
+  private pledgeMark = new THREE.Group();
+  private pledgeHand = new THREE.Mesh(new THREE.TorusGeometry(.37,.09,8,20),new THREE.MeshBasicMaterial({color:"#ffe0a2"}));
+  private pledgeViolet = new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshBasicMaterial({color:"#ceadff"}));
   private hearthSignal = new THREE.Group();
   private hearthWard = this.ring(RIVAL_HOME,HEARTH_WARD_RADIUS,"#d3abff");
   private rivalArrival = -12;
@@ -141,6 +146,20 @@ export class ChapterView {
       this.thanksStones.add(token);
     }
     this.group.add(this.thanksStones);
+    const p = PLEDGE_STONE;
+    this.pledgeMarker.position.set(p.x,terrainHeight(p.x,p.z),p.z);
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(.67,.86,.31,6),cairn);
+    plinth.position.y=.16;
+    const staff = new THREE.Mesh(new THREE.CylinderGeometry(.05,.075,2.65,6),copper);
+    staff.position.y=1.42;
+    const pennant = new THREE.Mesh(new THREE.BoxGeometry(1.1,.94,.08),new THREE.MeshStandardMaterial({color:"#303033",roughness:.93}));
+    pennant.position.y = 2.27;
+    this.pledgeMark.position.y = 2.27;
+    this.pledgeHand.position.z=.1;
+    this.pledgeViolet.scale.set(.82,1.16,.52);
+    this.pledgeMark.add(this.pledgeHand,this.pledgeViolet);
+    this.pledgeMarker.add(plinth,staff,pennant,this.pledgeMark);
+    this.group.add(this.pledgeMarker);
     const shard=new THREE.OctahedronGeometry(0.44,0);
     const violet=new THREE.MeshBasicMaterial({color:"#c596ff"});
     const shadow=new THREE.MeshBasicMaterial({color:"#6a3c9e"});
@@ -192,6 +211,11 @@ export class ChapterView {
     const ways=c.rival==="answered";
     this.rivalCairn.visible=ways;
     this.thanksStones.visible=ways && !!pairedThanks(world);
+    const pledge=c.templePledge;
+    this.pledgeMarker.visible=ways && !!pledge;
+    this.pledgeMark.visible=pledge?.pledgedAt!=null;
+    this.pledgeHand.visible=pledge?.side==="hand";
+    this.pledgeViolet.visible=pledge?.side==="violet";
     const hearth=c.rivalHearth;
     this.hearthSignal.visible=ways && hearth?.savedAt === null;
     this.hearthWard.visible=ways && !!hearth && (hearth.savedAt===null || world.tick-hearth.savedAt<40);
