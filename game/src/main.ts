@@ -892,8 +892,10 @@ async function boot(): Promise<void> {
           chapterView?.onRival(time);
           chapterSays("Another presence has thrown the bell aside. The twin uprights still answer.", CATCH.x, CATCH.z, 8);
         }
+      } else if (e.type==="chapter_hearth_ember") {
+        if (island(world)?.travel !== "reach") chapterSays("An ember reached the near cottage.",RIVAL_HOME.x,RIVAL_HOME.z,5);
       } else if (e.type==="rival_hearth_warning") {
-        if (island(world)?.travel !== "reach") chapterSays("The violet presence has turned toward the near cottage.",RIVAL_HOME.x,RIVAL_HOME.z,5);
+        if (island(world)?.travel !== "reach") chapterSays("An ember reached the cottage. The violet presence has turned toward it.",RIVAL_HOME.x,RIVAL_HOME.z,5);
       } else if (e.type==="rival_hearth_saved") {
         sparkle(RIVAL_HOME.x,RIVAL_HOME.z,4,[0.64,0.43,0.95]);
         if (island(world)?.travel !== "reach") chapterSays("The violet presence put out the fire here.",RIVAL_HOME.x,RIVAL_HOME.z,7);

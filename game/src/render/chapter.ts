@@ -28,6 +28,7 @@ export class ChapterView {
   private counterRing = this.ring(RIVAL_BANDS["dry-field"],4.1,"#bc7cff");
   private counterSign = new THREE.Group();
   private rivalCairn = new THREE.Group();
+  private hearthSignal = new THREE.Group();
   private hearthWard = this.ring(RIVAL_HOME,HEARTH_WARD_RADIUS,"#d3abff");
   private rivalArrival = -12;
   private homeArch = this.ring(HOME_WAY,2.0,"#afd9f1");
@@ -140,6 +141,14 @@ export class ChapterView {
     this.rivalCairn.position.set(RIVAL_CAIRN.x,terrainHeight(RIVAL_CAIRN.x,RIVAL_CAIRN.z),RIVAL_CAIRN.z);
     this.rivalCairn.add(socket,marker);
     this.group.add(this.rivalCairn);
+    // Vertical landmark stays legible behind a roof at low camera angles.
+    for (let i=0;i<3;i++) {
+      const m=new THREE.Mesh(shard, i===1 ? violet : shadow);
+      m.position.y=3.9+i*0.8;
+      m.scale.setScalar(0.45+i*0.18);
+      this.hearthSignal.add(m);
+    }
+    this.rivalCairn.add(this.hearthSignal);
     for(let i=0;i<5;i++){
       const a=i*Math.PI*0.4;
       const m=new THREE.Mesh(shard,i%2?violet:shadow);
@@ -171,6 +180,7 @@ export class ChapterView {
     const ways=c.rival==="answered";
     this.rivalCairn.visible=ways;
     const hearth=c.rivalHearth;
+    this.hearthSignal.visible=ways && hearth?.savedAt === null;
     this.hearthWard.visible=ways && !!hearth && (hearth.savedAt===null || world.tick-hearth.savedAt<40);
     this.hearthWard.material.opacity=hearth?.savedAt!=null ? 0.64 : still ? 0.83 : 0.68+0.13*Math.sin(t*3);
     this.homeArch.visible=ways;

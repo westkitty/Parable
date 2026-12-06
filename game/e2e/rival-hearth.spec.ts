@@ -17,9 +17,9 @@ test("violet puts out a real cottage fire without the Hand, and the cairn tells 
   await frames(page,3);
   expect(await hook<number>(page,"igniteAt",14,12,1)).toBeGreaterThan(0);
   await hook(page,"stepTicks",10);
-  await expect(page.locator(".chapter-voice")).toContainText("turned toward the near cottage");
+  await expect(page.locator(".chapter-voice")).toContainText("violet presence has turned toward");
   await page.screenshot({path:info.outputPath("01-violet-turns.jpg"),type:"jpeg"});
-  await hook(page,"stepTicks",75);
+  await hook(page,"stepTicks",110);
   const status=await hook<{chapter:{rivalHearth:{savedAt:number|null}},houses:{state:string}[]}>(page,"village");
   expect(status.chapter.rivalHearth.savedAt).not.toBeNull();
   expect(status.houses[0].state).toBe("standing");

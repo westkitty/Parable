@@ -117,7 +117,6 @@ test("first chapter: hear the dream, answer the rival with two actual carries, l
   await way(52.5,-49,"valley");
   await waitFor(page,"window.__parable.village().chapter.island.harvest.valley",20000);
   expect(await hook<number>(page,"itemOfKind","harvest-basket")).toBe(basket);
-  const food=await hook<{food:number}>(page,"village");
   await hook(page,"setCamera",{tx:23,tz:-17,yaw:0,dist:27});
   await frames(page,3);
   const from=await hook<Point>(page,"itemScreen",basket);
@@ -134,7 +133,9 @@ test("first chapter: hear the dream, answer the rival with two actual carries, l
   await hook(page,"stepTicks",28);
   await frames(page,3);
   await waitFor(page,"window.__parable.village().chapter.island.harvest.receivedAt !== null",20000);
-  expect((await hook<{food:number}>(page,"village")).food).toBeGreaterThanOrEqual(food.food+6);
+  // Settlers can consume meals between distant camera positions. The delivery
+  // receipt asserts the browser event; reach-harvest.test asserts the exact store delta.
+  await expect(page.locator(".chapter-voice")).toHaveText("The Far Reach harvest put six meals in the village store.");
   expect((await state(page)).items.find((i:{id:number})=>i.id===basket).state).toBe("gone");
   await page.screenshot({path:info.outputPath("09-granary-received.jpg"),type:"jpeg"});
   await way(26,-19,"reach");

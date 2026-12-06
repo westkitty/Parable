@@ -1,11 +1,11 @@
 import { recordRivalChoice, stepRivalAnswer, type RivalAnswer, type RivalChoice } from "./rival-answer";
-import { stepRivalHearth, type RivalHearth } from "./rival-hearth";
+import { RIVAL_HOME, stepRivalHearth, type RivalHearth } from "./rival-hearth";
 import type { IslandProgress } from "./island";
 import { SIM_DT, SIM_HZ } from "../config";
 import type { PathFn } from "../nav/grid";
 import { markRivalSpark } from "./island";
 import { shiftBelief, witnesses } from "./belief";
-import { fireCellCenter, nearestBurning } from "./fire";
+import { fireCellCenter, igniteAt, nearestBurning } from "./fire";
 import { remember, setState } from "./settler";
 import { LAYOUT, isWater, terrainHeight } from "./terrain";
 import type { Item, World } from "./types";
@@ -15,6 +15,9 @@ export const BREAK = { x: 12, z: 3 };
 export const CATCH = { x: LAYOUT.shrine.x + 6, z: LAYOUT.shrine.z + 4 };
 export const SECOND_ALTAR = { x: LAYOUT.shrine.x + 8, z: LAYOUT.shrine.z - 1 };
 export const CHAPTER_FIRE = { x: 9, z: -3 };
+// One authored spot ember from the active field fire, not a new rival attack.
+export const HEARTH_EMBER = { x: RIVAL_HOME.x - 1, z: RIVAL_HOME.z - 5 };
+export const HEARTH_EMBER_DELAY = 8 * SIM_HZ;
 const BELL_START = { x: -40, z: -35 };
 const RELAY = [0, 1, 2, 3];
 
@@ -27,6 +30,8 @@ export interface Chapter {
   rival: "waiting" | "diverted" | "answered";
   fireDue: number;
   fireStarted: boolean;
+  fieldSparkIgnited?: boolean;
+  hearthEmberResolved?: boolean;
   breakBuilt: boolean;
   firstAid: string | null;
   counterChoice?: RivalChoice;
@@ -166,12 +171,24 @@ export function stepChapterValley(world: World): void {
     c.fireStarted = true;
     const { x, z } = CHAPTER_FIRE;
     // Rain or a ward laid ahead of the spark may stop it: ignition honors both.
-    markRivalSpark(world,x,z);
+    c.fieldSparkIgnited = markRivalSpark(world,x,z);
   }
   if (c.fireStarted && (world.tick % 20) === 0) {
     const threat = world.sanctuaries.find(s => nearestBurning(world.fire, s.x, s.z, s.r + 4) &&
       world.houses.some(h => h.state === "standing" && Math.hypot(h.x - s.x, h.z - s.z) < s.r - 2));
     if (threat) chapterAid(world, "sanctuary", threat.x, threat.z, "you sheltered a house beside the fire");
+  }
+  // Only the original, still-burning field spark can feed this one ember. Existing
+  // firebreaks and wet/sheltered ground retain their preventive value.
+  if (!c.hearthEmberResolved && c.fireStarted && c.fireDue >= 0 && world.tick >= c.fireDue + HEARTH_EMBER_DELAY) {
+    c.hearthEmberResolved = true;
+    const fire = nearestBurning(world.fire, CHAPTER_FIRE.x, CHAPTER_FIRE.z, 3.5);
+    if (c.fieldSparkIgnited && c.rival === "answered" && world.tick === c.fireDue + HEARTH_EMBER_DELAY && !world.outcome?.ended && !c.breakBuilt &&
+        c.rivalHearth?.savedAt == null && fire && world.fire.cause[fire.idx] === 0 &&
+        world.houses.some(h => h.x === RIVAL_HOME.x && h.z === RIVAL_HOME.z && h.state !== "ruin")) {
+      const cells = igniteAt(world, HEARTH_EMBER.x, HEARTH_EMBER.z, 1, false);
+      if (cells) world.events.push({type:"chapter_hearth_ember"});
+    }
   }
   stepRivalAnswer(world);
   stepRivalHearth(world);

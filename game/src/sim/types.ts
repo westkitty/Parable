@@ -369,6 +369,7 @@ export interface World {
 }
 
 export type WorldEvent =
+  | { type:"chapter_hearth_ember" }
   | { type:"rival_hearth_warning" }
   | { type:"rival_hearth_saved"; cells:number }
   | { type:"rival_warning"; kind:RivalKind; x:number;z:number }

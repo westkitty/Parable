@@ -8,7 +8,7 @@ import type { World } from "./types";
 export const RIVAL_HOME = LAYOUT.houses[0];
 export const RIVAL_CAIRN = { x: RIVAL_HOME.x + 4.5, z: RIVAL_HOME.z - 3 };
 export const HEARTH_WARD_RADIUS = 7;
-export const HEARTH_WARNING = 3 * SIM_HZ;
+export const HEARTH_WARNING = 5 * SIM_HZ;
 
 export type RivalHearth = { due: number; savedAt: number | null };
 

@@ -224,12 +224,13 @@ export function relayAftermath(world: World): void {
   }
 }
 
-export function markRivalSpark(world: World, x: number, z: number): void {
+export function markRivalSpark(world: World, x: number, z: number): boolean {
   const a = island(world);
-  if (!a || a.intervention !== -1) return;
+  if (!a || a.intervention !== -1) return false;
   a.intervention = world.tick;
-  if (fireCellIndex(x,z) < 0) return;
+  if (fireCellIndex(x,z) < 0) return false;
   const n=igniteAt(world,x,z,2.8,false);
   for (const s of witnesses(world,x,z,17)) if (n) shiftBelief(world,s,"a violet spark struck from the old ridge",{f:2});
   world.events.push({type:"island_rival_spark",x,z,ignited:n>0});
+  return n > 0;
 }
