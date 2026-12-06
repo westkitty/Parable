@@ -46,3 +46,13 @@ Start a fresh chapter, bring the carved stone to both bell altars and learn Rain
 ## The Witness's Walk
 
 After the cottage fire, watch the people who were close enough to see it. One witness remembers who actually stopped the fire. When there's a safe moment after their immediate work, they walk to the violet cairn if the rival did it, or to the painted wall if the Hand's Rain did it. Hover over the witness to see why they are going. It is thanks, not conversion or a new source of prayer power. A fire that nobody saw, or Rain still held in the Hand, cannot earn this visit.
+
+## A Second Look
+
+Watch the witness finish their first walk. If they gave thanks to violet, let them see the Far Reach basket settle at the granary and actually deliver food. If they thanked the Hand, let them witness violet come through in a later cottage fire. They can give thanks somewhere else the next time the work is quiet, without forgetting the first deed. If they aren't nearby to see it, their response doesn't change.
+
+## Word Around the Village / Two Stones
+
+When the witness has completed the second walk, look for a pale stone at the painted wall and a lavender stone beside the violet cairn. Click either to read the named result. Later the witness can tell a nearby neighbour face to face. Hover over the neighbour to distinguish the story they heard from the deeds they themselves saw.
+
+A listener who hears that story can visit the nearest safe stone. Their inspect bubble afterward says that they saw the stone, not the rescue.

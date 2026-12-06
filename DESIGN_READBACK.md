@@ -41,3 +41,19 @@ What's missing for the full Black & White feel: residents forming lasting loyalt
 The Cottage Ember gives two gods a real stake in one house, but a short memory and an unchanged work schedule still make the villagers feel like spectators. This checkpoint gives the nearest direct witness one choice that the player can see later. A villager who saw violet stop the fire goes to its cairn. If released Rain stopped it instead, the witness goes to the Hand's painted wall. They go by foot when safe and after tending to urgent needs. Hover to see who helped and where the witness is going. This memory survives normal fleeting moods and save/load.
 
 This is one person's response, not village conversion. They do not generate prayer power or advance the mural for this visit. No new map, global score or rewrite of the temple's formal allegiance role. The next meaningful question is whether repeated acts by either god can earn or lose a resident's trust without turning it into a meter. The player's unevaluated Mac Hand feel and the broader, player-paced rival remain real gaps.
+
+## A Second Look
+
+One grateful walk was a better signal than a meter, but treating the first rescuer as permanent still felt arbitrary. A named observer who has finished that first visit can now reconsider after seeing the other god deliver real help. The earlier deed remains part of their story. The actual Far Reach food delivery or a later successful cottage rescue can change where they choose to go next. No credit for merely carrying the basket or holding a cloud, no change if the named witness is absent, and no power or faction flip. This is competing actions, not a conversion rule. The temple still owns any future formal allegiance.
+
+## Word Around the Village
+
+Belief should travel through people, not a global meter. A villager who completed both walks can tell one nearby neighbour afterward. The listener can report that they heard it, not that they saw it. No rumour awards worship, changes the listener's allegiance, or travels when the speaker is working or in danger. This separates the first witness's decision from the spread of their account.
+
+## Two Stones
+
+After both visits the villager leaves two small readable tokens, so the choice can still be seen without catching the walk or reading a status panel. The wall and the cairn tell the same named story. They prove a person can be grateful to both gods while the village's formal allegiance stays undecided. The next larger step is a temple ceremony with a genuine collective consequence, not adding a village-wide score to this small encounter.
+
+## Seeing for Themselves
+
+The neighbour doesn't merely receive new dialogue. When safe and free, they walk to a reachable thank-you stone and inspect it. They can now say what they saw (the stone) and what they did not (the rescue). Nothing changes village faith or generates prayer power. This gives the story a second visible effect while keeping a villager's knowledge tied to where they have actually been. A later temple milestone can ask what would make this action consequential enough for the entire village, without inventing that approval here.
