@@ -2,12 +2,10 @@ import { SIM_HZ } from "../config";
 import { witnesses } from "./belief";
 import { extinguish, nearestBurning } from "./fire";
 import { lineOfSight, remember } from "./settler";
-import { LAYOUT } from "./terrain";
+import { HEARTH_WARD_RADIUS, RIVAL_HOME, witnessHearthRescue } from "./hearth-witness";
+export { HEARTH_WARD_RADIUS, RIVAL_CAIRN, RIVAL_HOME } from "./hearth-witness";
 import type { World } from "./types";
 
-export const RIVAL_HOME = LAYOUT.houses[0];
-export const RIVAL_CAIRN = { x: RIVAL_HOME.x + 4.5, z: RIVAL_HOME.z - 3 };
-export const HEARTH_WARD_RADIUS = 7;
 export const HEARTH_WARNING = 5 * SIM_HZ;
 
 export type RivalHearth = { due: number; savedAt: number | null };
@@ -19,7 +17,8 @@ export function stepRivalHearth(world: World): void {
   const { x, z } = RIVAL_HOME;
   // This is the original cottage and not a zone-wide defense for any house.
   const house = world.houses.find(h => h.x === x && h.z === z);
-  if (!house || house.state === "ruin" || !nearestBurning(world.fire, x, z, HEARTH_WARD_RADIUS)) {
+  const fire = nearestBurning(world.fire, x, z, HEARTH_WARD_RADIUS);
+  if (!house || house.state === "ruin" || !fire) {
     // No fake rescue when the Hand (or the villagers' buckets) reaches the fire first.
     delete c.rivalHearth;
     return;
@@ -34,6 +33,7 @@ export function stepRivalHearth(world: World): void {
   const cells = extinguish(world, x, z, HEARTH_WARD_RADIUS, 7 * SIM_HZ);
   if (!cells) { delete c.rivalHearth; return; }
   c.rivalHearth.savedAt = world.tick;
+  witnessHearthRescue(world, "violet", fire.x, fire.z);
   for (const s of witnesses(world, x, z, 14)) {
     if (s.state === "held" || s.state === "airborne" || !lineOfSight(s.x, s.z, x, z)) continue;
     remember(world, s, "saw_rival_protect", "the near cottage", false, "grateful");

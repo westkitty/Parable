@@ -1,3 +1,4 @@
+import { HEARTH_VISIT_DELAY, RIVAL_CAIRN, hearthWitnessOf } from "./hearth-witness";
 import { island, paintChosenMark } from "./island";
 // Village life: needs, jobs and emergencies. Every job is real work in the world: walk to the
 // thing, spend time doing it, carry the result to where it is used.
@@ -35,7 +36,7 @@ import { beliefScore, shiftBelief, villageBelief, witnesses } from "./belief";
 import { extinguish, fireCellCenter, fireCellIndex, inSanctuary, nearestBurning } from "./fire";
 import { nextRandom } from "./rng";
 import { trees } from "./scenery";
-import { ability, chooseLog, claimLog, dropCarried, followPath, lineOfSight, placeName, remember, setState, startFlee } from "./settler";
+import { ability, chooseLog, claimLog, dropCarried, followPath, lineOfSight, pathBurns, placeName, remember, setState, startFlee } from "./settler";
 import { LAYOUT, isWater, pathDistance, terrainHeight } from "./terrain";
 import type { Settler, SettlerState, Task, World } from "./types";
 import { addItem, getSettler } from "./world";
@@ -390,6 +391,14 @@ function arrive(world: World, s: Settler, findPath: PathFn): void {
       t.ticks = secs(world, s, TEND_S, s.skill.carer);
       return setState(world, s, "tending");
     }
+    case "hearth_visit": {
+      const w = hearthWitnessOf(world,s);
+      if (!w || w.visitedAt !== null || Math.hypot(s.x-t.tx,s.z-t.tz)>2.1 || nearestBurning(world.fire,t.tx,t.tz,5)) return finish(world,s);
+      const p = w.actor === "violet" ? RIVAL_CAIRN : LAYOUT.mural;
+      face(s,p.x,p.z);
+      t.ticks = 3 * SIM_HZ;
+      return setState(world,s,"praying");
+    }
     case "pray":
       face(s, LAYOUT.mural.x, LAYOUT.mural.z);
       t.ticks = PRAY_S * SIM_HZ;
@@ -537,6 +546,11 @@ function complete(world: World, s: Settler, findPath: PathFn): void {
         remember(world, p, "was_tended", placeName(p.x, p.z), false, "grateful", s.id);
       }
       return finish(world, s);
+    }
+    case "hearth_visit": {
+      const w = hearthWitnessOf(world,s);
+      if (w?.visitedAt === null) w.visitedAt = world.tick;
+      return finish(world,s);
     }
     case "pray": {
       if (t.phase === 2) { paintChosenMark(world, s.id); return finish(world, s); }
@@ -726,6 +740,15 @@ export function villageIdle(world: World, s: Settler, findPath: PathFn): void {
     if (beginTask(world,s,{kind:"pray",phase:2,tx:m.x+2,tz:m.z,ref:0,ticks:0},findPath)) { a.painter=s.id; return; }
   }
   if (s.job === "carer" && tendTask(world, s, findPath)) return;
+  const witness = hearthWitnessOf(world,s);
+  if (witness?.visitedAt === null && world.tick >= witness.seenAt + HEARTH_VISIT_DELAY) {
+    const p = witness.actor === "violet" ? RIVAL_CAIRN : LAYOUT.mural;
+    const tx = p.x+(witness.actor==="violet" ? 1.8 : 2.6), tz = p.z;
+    if (!nearestBurning(world.fire,tx,tz,6)) {
+      const path = findPath(s.x,s.z,tx,tz);
+      if (path && !pathBurns(world,path) && beginTask(world,s,{kind:"hearth_visit",phase:0,tx,tz,ref:0,ticks:0},()=>path)) return;
+    }
+  }
   if (prayTask(world, s, findPath)) return;
   const fallbacks: Record<Settler["job"], ((w: World, s: Settler, f: PathFn) => boolean)[]> = {
     woodcutter: [(w, q, f) => haulTask(w, q, f, 25), (w, q, f) => w.woodpile.count < WOODPILE_TARGET && chopTask(w, q, f), haulTask],

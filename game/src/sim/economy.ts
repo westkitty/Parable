@@ -1,3 +1,4 @@
+import { HEARTH_WARD_RADIUS, RIVAL_HOME, witnessHearthRescue } from "./hearth-witness";
 import { chapterAid } from "./chapter";
 // World-level systems of the village: seasons and drought, crops, building, houses and fire,
 // rain clouds and sanctuaries, and the end of the Dry Year.
@@ -197,7 +198,13 @@ function miraclesTick(world: World): void {
     if (world.chapter && c.held) continue;
     c.ttl -= 1;
     if (world.tick % 4 !== 0) continue;
-    const out = extinguish(world, c.x, c.z, RAIN_RADIUS, Math.round(WET_S * SIM_HZ));
+    let last: [number,number] | undefined;
+    const watch = world.chapter?.rivalHearth?.savedAt === null && !world.chapter.hearthWitness;
+    const out = extinguish(world, c.x, c.z, RAIN_RADIUS, Math.round(WET_S * SIM_HZ), watch ? idx => {
+      const p = fireCellCenter(idx);
+      if (world.fire.cause[idx] === 0 && Math.hypot(p[0]-RIVAL_HOME.x,p[1]-RIVAL_HOME.z) <= HEARTH_WARD_RADIUS) last = p;
+    } : undefined);
+    if (last) witnessHearthRescue(world, "hand", ...last);
     for (const p of world.plots) if (Math.hypot(p.x - c.x, p.z - c.z) < RAIN_RADIUS + 1) p.moisture = 1;
     const drought = world.climate.dryness > 0.35;
     if (out > 0) chapterAid(world, "rain", c.x, c.z, "you set rain over the flames");
@@ -229,6 +236,11 @@ export function computeOutcome(world: World, survivedYear: boolean): Outcome {
   if (counter?.outcome==="struck") lines.push(counter.kind==="dry-field" ?
     "The violet presence dried the wheat field." : "The violet presence set fire to the granary.");
   if (world.chapter?.rivalHearth?.savedAt != null) lines.push("The violet presence put out the fire at the near cottage.");
+  const witness = world.chapter?.hearthWitness;
+  if (witness?.visitedAt != null) {
+    const person = world.settlers.find(s=>s.id===witness.settler);
+    if (person) lines.push(`${person.name} saw who answered the cottage fire, and visited ${witness.actor==="violet"?"the violet cairn":"the Hand's painted wall"}.`);
+  }
   const rebuilt = world.chapter ? world.sites.filter(s=>s.kind==="rebuild" && s.done).length : 0;
   if (rebuilt) lines.push(`Villagers rebuilt ${rebuilt} ${rebuilt===1 ? "home" : "homes"} after the fire.`);
   if (world.chapter?.island?.harvest?.receivedAt != null) lines.push("A Far Reach harvest brought six meals to the granary.");

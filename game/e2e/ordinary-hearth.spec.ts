@@ -2,7 +2,7 @@ import { test } from "@playwright/test";
 import { boot, expect, frames, hook, ritual, state, waitFor, wavePts } from "./helpers";
 
 type Point = { x: number; y: number };
-type Snapshot = { houses:{state:string}[]; charge: {tier:number}|null;  handVisible: boolean; learned: string[]; heldCloud: number | null; shrine: {awakened:boolean}; chapter: {opened:boolean; hearers:number[]; rival:string; fireStarted:boolean; firstAid:string|null; hearthEmberResolved?:boolean; rivalHearth?:{due:number;savedAt:number|null}; island?: {symbol:string|null; painted:string|null; travel:string; crossings:number; ritualStudy:boolean}} };
+type Snapshot = { bubbleDetail:string; houses:{state:string}[]; charge: {tier:number}|null;  handVisible: boolean; learned: string[]; heldCloud: number | null; shrine: {awakened:boolean}; chapter: {opened:boolean; hearers:number[]; rival:string; fireStarted:boolean; firstAid:string|null; hearthEmberResolved?:boolean; rivalHearth?:{due:number;savedAt:number|null}; hearthWitness?:{actor:string;settler:number;visitedAt:number|null}; island?: {symbol:string|null; painted:string|null; travel:string; crossings:number; ritualStudy:boolean}} };
 const chapter = (page: Parameters<typeof boot>[0]) => hook<Snapshot>(page,"village");
 
 for (const actor of ["violet", "Hand"] as const) {
@@ -49,6 +49,12 @@ test(`ordinary chapter: ${actor} answers the cottage ember after a fresh bell-an
   expect((await chapter(page)).chapter.fireStarted).toBe(true);
   await hook(page,"setCamera",{tx:15,tz:11,yaw:0,dist:27});
   await frames(page,3);
+  const spot=await hook<Point>(page,"groundScreen",13,7);
+  if (actor==="Hand") {
+    // Have the cloud ready before the timed scene, then release only after the warning.
+    await rain(spot);
+    await waitFor(page,"window.__parable.village().heldCloud !== null",20000);
+  }
   for (let i=0;i<22 && !(await chapter(page)).chapter.hearthEmberResolved;i++) await hook(page,"stepTicks",10);
   const warning=(await chapter(page)).chapter;
   expect(warning.hearthEmberResolved).toBe(true);
@@ -58,9 +64,6 @@ test(`ordinary chapter: ${actor} answers the cottage ember after a fresh bell-an
   await page.screenshot({path:info.outputPath("04-cottage-warning.jpg"),type:"jpeg"});
 
   if (actor === "Hand") {
-    const spot=await hook<Point>(page,"groundScreen",13,7);
-    await rain(spot);
-    await waitFor(page,"window.__parable.village().heldCloud !== null",20000);
     await page.mouse.move(spot.x,spot.y);
     await frames(page,1);
     await page.mouse.click(spot.x,spot.y);
@@ -80,6 +83,35 @@ test(`ordinary chapter: ${actor} answers the cottage ember after a fresh bell-an
     await expect(page.locator(".chapter-voice")).toHaveText("A violet mark stands beside the near cottage.");
   }
   await page.screenshot({path:info.outputPath("05-cottage-outcome.jpg"),type:"jpeg"});
+  const witness=end.chapter.hearthWitness!;
+  expect(witness?.actor).toBe(actor.toLowerCase());
+  expect(witness.visitedAt).toBeNull();
+  const target=actor==="violet"?{x:20.3,z:9}:{x:2.6,z:20};
+  const getVisitor=async()=> (await hook<{id:number;name:string;x:number;z:number;state:string;task:string}[]>(page,"settlers")).find(s=>s.id===witness.settler)!;
+  await page.evaluate(({id})=>{
+    const api=(window as any).__parable;
+    for(let i=0;i<360;i++){
+      const v=api.settlers().find((s:any)=>s.id===id);
+      if(v?.task==="hearth_visit" && v.state==="praying") return;
+      api.stepTicks(10);
+    }
+  },{id:witness.settler});
+  const visitor=await getVisitor();
+  expect(visitor.task).toBe("hearth_visit");
+  expect(visitor.state).toBe("praying");
+  expect(Math.hypot(visitor.x-target.x,visitor.z-target.z)).toBeLessThan(1.8);
+  await hook(page,"setCamera",{tx:target.x,tz:target.z,yaw:0,dist:21});
+  await frames(page,3);
+  const screen=await hook<Point>(page,"settlerScreenOf",witness.settler);
+  await page.mouse.move(screen.x,screen.y);
+  await page.waitForTimeout(850);
+  await frames(page,3);
+  const detail=actor==="violet"?"Giving thanks at the violet cairn":"Giving thanks at the Hand’s painted wall";
+  const account=(await hook<{id:number;detail:string}[]>(page,"describe")).find(s=>s.id===witness.settler);
+  expect(account?.detail).toContain(detail.replace("’","'"));
+  await page.screenshot({path:info.outputPath("06-gives-thanks.jpg"),type:"jpeg"});
+  await hook(page,"stepTicks",61);
+  expect((await chapter(page)).chapter.hearthWitness?.visitedAt).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 }

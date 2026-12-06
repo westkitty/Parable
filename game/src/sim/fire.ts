@@ -160,7 +160,7 @@ export function stepFire(world: World): void {
 }
 
 /** Put out burning cells within a radius (rain, buckets). Returns how many were put out. */
-export function extinguish(world: World, x: number, z: number, radius: number, wetTicks: number): number {
+export function extinguish(world: World, x: number, z: number, radius: number, wetTicks: number, onQuench?: (idx:number)=>void): number {
   const f = world.fire;
   let out = 0;
   for (let dz = -radius; dz <= radius; dz += FIRE_CELL / 2) {
@@ -169,6 +169,7 @@ export function extinguish(world: World, x: number, z: number, radius: number, w
       const idx = fireCellIndex(x + dx, z + dz);
       if (idx < 0) continue;
       if (f.burn[idx] > 0) {
+        onQuench?.(idx);
         f.burn[idx] = 0;
         f.fuel[idx] *= 0.5; // partly burnt
         out += 1;

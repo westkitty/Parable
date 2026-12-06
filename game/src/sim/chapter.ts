@@ -1,3 +1,4 @@
+import type { HearthWitness } from "./hearth-witness";
 import { recordRivalChoice, stepRivalAnswer, type RivalAnswer, type RivalChoice } from "./rival-answer";
 import { RIVAL_HOME, stepRivalHearth, type RivalHearth } from "./rival-hearth";
 import type { IslandProgress } from "./island";
@@ -38,6 +39,7 @@ export interface Chapter {
   counterOrigin?: {x:number;z:number};
   counter?: RivalAnswer;
   rivalHearth?: RivalHearth;
+  hearthWitness?: HearthWitness;
 }
 
 export function startChapter(world: World): void {
