@@ -164,12 +164,15 @@ export function describeDetail(world: World, s: Settler): string {
   const belief = `belief ${b.score} (${b.mood}${b.top ? `: ${b.top}` : ""}${lately})`;
   const witness = hearthWitnessOf(world,s);
   const place = witness?.actor === "violet" ? "the violet cairn" : "the Hand's painted wall";
+  const revised = witness?.revised ?
+    (witness.revised.deed === "harvest" ? "I still remember violet at the cottage. I saw the Hand bring food, too." :
+      "I remember who came first. I saw the other come to help, too.") : "";
   const thanks = witness ? s.task?.kind === "hearth_visit" ?
     (s.state === "praying" ? `Giving thanks at ${place}.` : `Going to ${place} to give thanks.`) :
     (witness.visitedAt === null ? `Saw who saved the cottage. Wants to give thanks at ${place}.` :
       `Remembers who saved the cottage. Gave thanks at ${place}.`) : "";
   const fam = s.relationships.filter((r) => r.kind === "family").map((r) => getSettler(world, r.id)?.name).filter(Boolean);
-  return [parts.join(", "), belief, thanks, fam.length ? `lives with ${fam.join(" and ")}` : ""].filter(Boolean).join(" · ");
+  return [parts.join(", "), belief, thanks, revised, fam.length ? `lives with ${fam.join(" and ")}` : ""].filter(Boolean).join(" · ");
 }
 
 export function setState(world: World, s: Settler, state: SettlerState): void {

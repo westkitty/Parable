@@ -1,3 +1,4 @@
+import { witnessReachDelivery } from "./hearth-witness";
 import { RAIN_RADIUS, SIM_HZ } from "../config";
 import type { Miracle } from "../input/gesture";
 import { shiftBelief, witnesses } from "./belief";
@@ -162,6 +163,7 @@ export function stepReachHarvest(world: World): void {
   b.claimedBy = null;
   world.granary.food += REACH_PROVISIONS;
   h.receivedAt = world.tick;
+  witnessReachDelivery(world,b.p[0],b.p[2]);
   for (const s of witnesses(world,GRANARY_RECEIVING.x,GRANARY_RECEIVING.z,12)) {
     remember(world,s,"saw_reach_gift","the granary",true,"grateful");
     shiftBelief(world,s,"you brought food from the Far Reach",{g:7});

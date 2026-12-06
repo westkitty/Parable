@@ -74,3 +74,13 @@ it("does not reward the Hand for extinguishing its own fire, or create a witness
   expect(r.chapter!.rivalHearth?.savedAt).not.toBeNull();
   expect(r.chapter!.hearthWitness).toBeUndefined();
 });
+
+it("changes a finished Hand witness’s destination only after a later real violet rescue",()=>{
+  const w=make();
+  const one=w.settlers[0];
+  w.chapter!.hearthWitness={actor:"hand",settler:one.id,seenAt:0,visitedAt:1};
+  w.tick=HEARTH_WARNING;
+  stepRivalHearth(w);
+  expect(w.chapter!.hearthWitness).toEqual({actor:"violet",settler:one.id,seenAt:HEARTH_WARNING,visitedAt:null,
+    revised:{from:"hand",firstSeenAt:0,firstVisitAt:1,deed:"rescue"}});
+});

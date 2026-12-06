@@ -199,7 +199,7 @@ function miraclesTick(world: World): void {
     c.ttl -= 1;
     if (world.tick % 4 !== 0) continue;
     let last: [number,number] | undefined;
-    const watch = world.chapter?.rivalHearth?.savedAt === null && !world.chapter.hearthWitness;
+    const watch = world.chapter?.rivalHearth?.savedAt === null && (!world.chapter.hearthWitness || (world.chapter.hearthWitness.actor!=="hand" && !world.chapter.hearthWitness.revised));
     const out = extinguish(world, c.x, c.z, RAIN_RADIUS, Math.round(WET_S * SIM_HZ), watch ? idx => {
       const p = fireCellCenter(idx);
       if (world.fire.cause[idx] === 0 && Math.hypot(p[0]-RIVAL_HOME.x,p[1]-RIVAL_HOME.z) <= HEARTH_WARD_RADIUS) last = p;
@@ -239,7 +239,8 @@ export function computeOutcome(world: World, survivedYear: boolean): Outcome {
   const witness = world.chapter?.hearthWitness;
   if (witness?.visitedAt != null) {
     const person = world.settlers.find(s=>s.id===witness.settler);
-    if (person) lines.push(`${person.name} saw who answered the cottage fire, and visited ${witness.actor==="violet"?"the violet cairn":"the Hand's painted wall"}.`);
+    if (person && witness.revised) lines.push(`${person.name} gave thanks to both gods, after seeing each answer a different need.`);
+    else if (person) lines.push(`${person.name} saw who answered the cottage fire, and visited ${witness.actor==="violet"?"the violet cairn":"the Hand's painted wall"}.`);
   }
   const rebuilt = world.chapter ? world.sites.filter(s=>s.kind==="rebuild" && s.done).length : 0;
   if (rebuilt) lines.push(`Villagers rebuilt ${rebuilt} ${rebuilt===1 ? "home" : "homes"} after the fire.`);

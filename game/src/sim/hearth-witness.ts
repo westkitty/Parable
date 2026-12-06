@@ -10,16 +10,41 @@ export const RIVAL_CAIRN = { x: RIVAL_HOME.x + 4.5, z: RIVAL_HOME.z - 3 };
 export const HEARTH_WARD_RADIUS = 7;
 export const HEARTH_VISIT_DELAY = 8 * SIM_HZ;
 
-export type HearthWitness = { actor: "hand" | "violet"; settler: number; seenAt: number; visitedAt: number | null };
+type Actor = "hand" | "violet";
+type Deed = "rescue" | "harvest";
+export type HearthWitness = {
+  actor: Actor; settler: number; seenAt: number; visitedAt: number | null;
+  revised?: { from: Actor; firstSeenAt: number; firstVisitAt: number; deed: Deed };
+};
+
+function canSee(s: Settler, x: number, z: number): boolean {
+  return s.alive && s.state !== "held" && s.state !== "airborne" &&
+    Math.hypot(s.x-x,s.z-z) <= 14 && lineOfSight(s.x,s.z,x,z);
+}
+
+function reconsider(world: World, actor: Actor, deed: Deed, x: number, z: number): void {
+  const c = world.chapter, w = c?.hearthWitness;
+  if (!c || !w || w.actor === actor || w.revised || w.visitedAt == null ||
+      world.tick <= w.visitedAt || world.outcome?.ended) return;
+  const s = world.settlers.find(s => s.id === w.settler);
+  if (!s || !canSee(s,x,z)) return;
+  c.hearthWitness = {actor,settler:w.settler,seenAt:world.tick,visitedAt:null,
+    revised:{from:w.actor,firstSeenAt:w.seenAt,firstVisitAt:w.visitedAt,deed}};
+}
+
+export function witnessReachDelivery(world: World, x: number, z: number): void {
+  reconsider(world,"hand","harvest",x,z);
+}
 
 export function witnessHearthRescue(world: World, actor: HearthWitness["actor"], x: number, z: number): void {
   const c = world.chapter;
   const house = world.houses.find(h => h.x === RIVAL_HOME.x && h.z === RIVAL_HOME.z);
-  if (!c?.rivalHearth || c.hearthWitness || world.outcome?.ended || !house || house.state === "ruin" ||
+  if (!c?.rivalHearth || world.outcome?.ended || !house || house.state === "ruin" ||
       nearestBurning(world.fire, RIVAL_HOME.x, RIVAL_HOME.z, HEARTH_WARD_RADIUS)) return;
+  if (c.hearthWitness) return reconsider(world,actor,"rescue",x,z);
   // A personal response, not a poll. One actual observer, never hearsay or the carried/dropped.
   const near = witnesses(world, x, z, 14)
-    .filter(s => s.state !== "held" && s.state !== "airborne" && lineOfSight(s.x, s.z, x, z))
+    .filter(s => canSee(s,x,z))
     .sort((a,b) => Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z) || a.id-b.id)[0];
   if (near) c.hearthWitness = { actor, settler: near.id, seenAt: world.tick, visitedAt: null };
 }

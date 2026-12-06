@@ -85,3 +85,32 @@ it("a lost basket returns on the current bank without repeating the harvest", ()
   expect(b.p[0]).toBe(VALLEY_FREIGHT.x);
   expect(w.items.filter(i=>i.kind==="harvest-basket")).toHaveLength(1);
 });
+
+it.each(["present","absent","held","first visit pending"] as const)("a real food delivery can change only its original witness’s choice: %s",mode=>{
+  const w=setup();
+  island(w)!.rainGarden=[bloom(),bloom()];
+  stepReachHarvest(w);
+  const b=w.items.find(i=>i.id===island(w)!.harvest!.item)!;
+  set(b,REACH_FREIGHT);
+  crossReach(w,"valley");
+  const [one,other]=w.settlers;
+  w.tick=200;
+  [other.x,other.z]=[GRANARY_RECEIVING.x,GRANARY_RECEIVING.z+2];
+  [one.x,one.z]=mode==="absent"?[-48,-48]:[GRANARY_RECEIVING.x,GRANARY_RECEIVING.z+2];
+  if(mode==="held") one.state="held";
+  w.chapter!.hearthWitness={actor:"violet",settler:one.id,seenAt:10,visitedAt:mode==="first visit pending"?null:100};
+  stepReachHarvest(w); // no new attribution just because a basket crossed
+  expect(w.chapter!.hearthWitness.actor).toBe("violet");
+  set(b,GRANARY_RECEIVING);
+  const n=w.granary.food;
+  stepReachHarvest(w);
+  expect(w.granary.food).toBe(n+6);
+  const after=saved(w);
+  const h=after.chapter!.hearthWitness!;
+  expect(h.settler).toBe(one.id);
+  expect(h.actor).toBe(mode==="present"?"hand":"violet");
+  if(mode==="present"){
+    expect(h.revised).toEqual({from:"violet",firstSeenAt:10,firstVisitAt:100,deed:"harvest"});
+    expect(h.visitedAt).toBeNull();
+  }else expect(h.revised).toBeUndefined();
+});
