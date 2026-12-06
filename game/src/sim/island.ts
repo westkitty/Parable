@@ -1,4 +1,4 @@
-import { SIM_HZ } from "../config";
+import { RAIN_RADIUS, SIM_HZ } from "../config";
 import type { Miracle } from "../input/gesture";
 import { shiftBelief, witnesses } from "./belief";
 import { fireCellIndex, igniteAt } from "./fire";
@@ -15,6 +15,13 @@ export const HOME_WAY = { x: 26, z: -19 };
 export const REACH = { x: 50, z: -48 };
 export const REACH_WAY = { x: 52.5, z: -49 };
 export const REACH_SHRINE = { x: 47.5, z: -45 };
+// The beds straddle a shared catchment: one well-placed cloud can water both.
+export const REACH_BEDS = [{ x: 46.5, z: -36.5 }, { x: 51.5, z: -36.5 }] as const;
+export const REACH_BASIN = { x: 49, z: -36.5 };
+export const REACH_SOAK_TICKS = SIM_HZ * 2;
+export const REACH_GROW_TICKS = SIM_HZ * 6;
+export interface RainBed { watered: number; plantedAt: number | null; bloomed: boolean }
+
 export const EXPERIMENT_COST = { fireball: 20, rain: 30, upgrade: 12 } as const;
 
 export interface IslandProgress {
@@ -30,6 +37,7 @@ export interface IslandProgress {
   fear: number;
   recovery: number;
   intervention: number;
+  rainGarden?: [RainBed, RainBed];
 }
 
 export function island(world: World): IslandProgress | null {
@@ -84,6 +92,26 @@ export function buildReachShrine(world: World): boolean {
   a.shrineBuilt = true;
   world.events.push({ type:"island_shrine" });
   return true;
+}
+
+/** Local planting progresses in the shared world even when the Hand returns to the valley. */
+export function stepReachGarden(world: World): void {
+  const a = world.chapter?.island;
+  if (!a || a.crossings === 0 || world.chapter?.rival !== "answered") return;
+  const fresh = (): RainBed => ({ watered: 0, plantedAt: null, bloomed: false });
+  const garden = a.rainGarden ??= [fresh(), fresh()];
+  for (const [i, p] of REACH_BEDS.entries()) {
+    const bed = garden[i];
+    if (bed.bloomed) continue;
+    if (bed.plantedAt !== null) {
+      if (world.tick - bed.plantedAt < REACH_GROW_TICKS) continue;
+      bed.bloomed = true;
+      if (garden.every(b => b.bloomed)) world.events.push({ type: "island_garden" });
+      continue;
+    }
+    const wet = world.clouds.some(c => !c.held && c.ttl > 0 && Math.hypot(c.x-p.x, c.z-p.z) < RAIN_RADIUS);
+    if (wet && ++bed.watered >= REACH_SOAK_TICKS) bed.plantedAt = world.tick;
+  }
 }
 
 export function localCost(world: World, kind: Miracle, base: number, x: number, z: number): number {

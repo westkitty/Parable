@@ -364,6 +364,7 @@ export interface World {
 export type WorldEvent =
   | { type: "island_mark"; painter: number }
   | { type: "island_shrine" }
+  | { type: "island_garden" }
   | { type: "island_rival_spark"; x: number; z: number; ignited: boolean }
   | { type: "chapter_telling"; speaker: number; count: number }
   | { type: "chapter_birth" }

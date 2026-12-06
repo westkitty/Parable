@@ -16,3 +16,9 @@ This is the next review candidate from the original Parable browser branch. It e
 - Verification covers the chapter birth, recoverable bell, shrine response, real Fire/Rain outcomes, no global witness flag for chapter fires, actual painting, save and reload of identity/knowledge, reported versus direct memories, taught hauling and upkeep, and local shrine pricing over a return trip.
 - The browser test uses actual mouse transfers and casts, plus explicit test-controlled camera placement and accelerated simulation time. It does not substitute for unaided discovery, play feel on Apple hardware, every alternate drought outcome, or Andrew's milestone verdict.
 - The final Fire-family symbol, the original July miracle addendum's authoritative in-repo adoption, final game balance, and a second island remain open. This release does not promote Pro or switch engines.
+
+## Next checkpoint: The Rain Garden
+
+After answering the bell, learn Rain from the glyph at the cradle and take the blue waystone near the temple. In the Far Reach, follow the stepping stones from the green shrine ring to the two dry beds. Left-click the pale stones between them to read the place. Draw the Rain ritual and left-click to release the cloud so it waters both beds. Watch the gold flowers come in a moment later. A cloud held in the Hand does not water the ground; a cloud off to one side may only reach one bed. The two-log shrine is optional, but it lowers the price of Rain nearby. Take the amber waystone back, then visit again: the flowers are still there, and the same chapter save carries them.
+
+This is an extension of the existing Far Reach, not a second island or a change to ritual canon. The real-mouse browser route is exercised at repeatable camera positions and sped-up simulation time. Judging unaided discovery and the Hand on Apple hardware remains a separate playtest.

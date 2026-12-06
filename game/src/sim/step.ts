@@ -1,4 +1,4 @@
-import { buildReachShrine, relayAftermath } from "./island";
+import { buildReachShrine, relayAftermath, stepReachGarden } from "./island";
 import { chapterShrine, stepChapterValley, stepOpening } from "./chapter";
 import { FIRE_IGNITE_RADIUS, MIRACLE_COST, RAIN_S, SANCTUARY_RADIUS, SANCTUARY_S, SIM_HZ } from "../config";
 import type { PathFn } from "../nav/grid";
@@ -26,7 +26,7 @@ export function stepWorld(world: World, findPath: PathFn, opts: { settlers?: boo
     stepMiracles(world);
     stepGolems(world, findPath);
   }
-  if (world.chapter) { chapterShrine(world); stepChapterValley(world); buildReachShrine(world); relayAftermath(world); }
+  if (world.chapter) { chapterShrine(world); stepChapterValley(world); buildReachShrine(world); stepReachGarden(world); relayAftermath(world); }
   else checkShrine(world);
   const gathering = opts.settlers !== false ? stepOpening(world, findPath) : new Set<number>();
   if (opts.settlers !== false) for (const s of world.settlers) if (!gathering.has(s.id)) stepSettler(world, s, findPath);

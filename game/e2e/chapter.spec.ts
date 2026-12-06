@@ -5,7 +5,7 @@ type Point = { x: number; y: number };
 type Snapshot = { charge: {tier:number}|null;  handVisible: boolean; learned: string[]; heldCloud: number | null; shrine: {awakened:boolean}; chapter: {opened:boolean; hearers:number[]; rival:string; fireStarted:boolean; firstAid:string|null; island?: {symbol:string|null; painted:string|null; travel:string; crossings:number; ritualStudy:boolean}} };
 const chapter = (page: Parameters<typeof boot>[0]) => hook<Snapshot>(page,"village");
 
-test("first chapter: hear the dream, answer the rival with two actual carries, learn Rain and put out a real fire", async ({page}, info) => {
+test("first chapter: hear the dream, answer the rival with two actual carries, learn Rain put out a real fire and tend the Far Reach", async ({page}, info) => {
   const errors: string[] = [];
   page.on("pageerror", e=>errors.push(e.message));
   await boot(page, "&chapter=1");
@@ -90,8 +90,29 @@ test("first chapter: hear the dream, answer the rival with two actual carries, l
   };
   await way(26,-19,"reach");
   await page.screenshot({path:info.outputPath("05-far-reach.jpg"),type:"jpeg"});
+  await hook(page,"setCamera",{tx:49,tz:-36.5,yaw:0,dist:23});
+  await frames(page,3);
+  const basin=await hook<Point>(page,"groundScreen",49,-36.5);
+  await page.mouse.click(basin.x,basin.y);
+  await expect(page.locator(".chapter-voice")).toHaveText("Set a Rain cloud over the basin between both beds.");
+  await page.screenshot({path:info.outputPath("06-dry-beds.jpg"),type:"jpeg"});
+  await rain(basin);
+  await waitFor(page,"window.__parable.village().heldCloud !== null",20000);
+  expect(await page.evaluate(()=>(window as any).__parable.village().chapter.island.rainGarden.map((b:any)=>b.watered))).toEqual([0,0]);
+  await page.mouse.move(basin.x,basin.y);
+  await frames(page,1);
+  await page.mouse.click(basin.x,basin.y);
+  await hook(page,"stepTicks",165);
+  await frames(page,3);
+  const blooms="window.__parable.village().chapter.island.rainGarden.every(b=>b.bloomed)";
+  await waitFor(page,blooms,20000);
+  await expect(page.locator(".chapter-voice")).toHaveText("The Far Reach is in flower.");
+  await page.screenshot({path:info.outputPath("07-rain-garden-in-flower.jpg"),type:"jpeg"});
   await way(52.5,-49,"valley");
-  expect((await chapter(page)).chapter.island?.crossings).toBe(2);
+  await way(26,-19,"reach");
+  await waitFor(page,blooms);
+  await way(52.5,-49,"valley");
+  expect((await chapter(page)).chapter.island?.crossings).toBe(4);
   expect((await chapter(page)).learned).toContain("rain");
   expect(errors).toEqual([]);
 });

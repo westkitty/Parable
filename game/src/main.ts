@@ -1,4 +1,4 @@
-import { chooseMark, crossReach, finishStudy, HOME_WAY, island, localCost, pourStudy, REACH, REACH_SHRINE, REACH_WAY, reserveStudy, upgradeStudy, type GodMark, type HeldCharge } from "./sim/island";
+import { chooseMark, crossReach, finishStudy, HOME_WAY, island, localCost, pourStudy, REACH, REACH_BASIN, REACH_SHRINE, REACH_WAY, reserveStudy, upgradeStudy, type GodMark, type HeldCharge } from "./sim/island";
 import { startChapter, BREAK, CATCH, SECOND_ALTAR, CHAPTER_FIRE } from "./sim/chapter";
 import { ChapterView } from "./render/chapter";
 import * as THREE from "three";
@@ -451,11 +451,22 @@ async function boot(): Promise<void> {
           travelling=true;
           const p=toward==="reach"?REACH:HOME_WAY;
           const done=()=>{ travelling=false; chapterSays(toward==="reach"?
-            "The Far Reach. Lay two logs at the green ring to raise a small shrine.":
-            "The valley. The Reach shrine's blessing stayed where you built it.",p.x,p.z,7); };
+            "The Far Reach. Build at the green ring, or follow the stepping stones to the dry garden.":
+            "Back in the valley. What you changed in the Reach stays there.",p.x,p.z,7); };
           if(a.calmCamera) { rig.set({tx:p.x,tz:p.z,yaw:rig.yaw,dist:27});done(); }
           else rig.flyTo={target:new THREE.Vector3(p.x,0,p.z),dist:27,yaw:rig.yaw,t:0,dur:1.1,from:rig.state(),done};
         }
+        return true;
+      }
+      if (a.travel==="reach" && Math.hypot(ground.x-REACH_BASIN.x,ground.z-REACH_BASIN.z)<4.8) {
+        const beds=a.rainGarden?.filter(b=>b.bloomed).length ?? 0;
+        const planted=a.rainGarden?.some(b=>b.plantedAt!==null && !b.bloomed);
+        const line=beds===2 ? "The flowers held, even after the cloud moved on." :
+          planted ? "The seeds have taken. Give them a moment." :
+          beds===1 ? "One bed is still dry. Set the cloud over the pale stones." :
+          world.learned.includes("rain") ? "Set a Rain cloud over the basin between both beds." :
+          "These seeds need rain. The bell cradle in the valley can teach you the glyph.";
+        chapterSays(line,REACH_BASIN.x,REACH_BASIN.z,7);
         return true;
       }
       if(a.travel==="reach" && Math.hypot(ground.x-REACH_SHRINE.x,ground.z-REACH_SHRINE.z)<3.4) {
@@ -828,6 +839,8 @@ async function boot(): Promise<void> {
       } else if (e.type==="island_mark") {
         const painter=settlerOf(e.painter), m=LAYOUT.mural;
         chapterSays(`${painter?.name??"A villager"}: I have painted your mark on the wall.`,m.x,m.z,5);
+      } else if (e.type==="island_garden") {
+        if (island(world)?.travel==="reach") chapterSays("The Far Reach is in flower.",REACH_BASIN.x,REACH_BASIN.z,5);
       } else if (e.type==="island_shrine") {
         chapterSays("The Reach shrine stands. Rain and Sanctuary cost less on this ground.",REACH_SHRINE.x,REACH_SHRINE.z,7);
       } else if (e.type === "chapter_spark_died") {

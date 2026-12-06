@@ -1,5 +1,6 @@
 import { HOME_WAY, REACH_WAY, REACH_SHRINE } from "../sim/island";
 import * as THREE from "three";
+import { ReachGarden } from "./reach-garden";
 import { drawGesture } from "./glyphs";
 import { BREAK, CATCH, HEARTH, SECOND_ALTAR, CHAPTER_FIRE } from "../sim/chapter";
 import { LAYOUT, terrainHeight } from "../sim/terrain";
@@ -26,9 +27,11 @@ export class ChapterView {
   private homeArch = this.ring(HOME_WAY,2.0,"#afd9f1");
   private reachArch = this.ring(REACH_WAY,2.0,"#f1c88b");
   private reachAltar = this.ring(REACH_SHRINE,2.15,"#95f1d4");
+  private garden=new ReachGarden();
   private waystones = new THREE.Group();
   constructor(scene: THREE.Scene) {
     scene.add(this.group);
+    this.group.add(this.garden.group);
     const stone = new THREE.DodecahedronGeometry(1, 0);
     const buildStone = (p: Point, scale: [number, number, number], material = stony, offset = 0) => {
       const m = new THREE.Mesh(stone, material);
@@ -117,6 +120,7 @@ export class ChapterView {
     this.reachAltar.visible=ways;
     this.reachAltar.material.opacity=c.island?.shrineBuilt?0.98:0.42;
     this.waystones.visible=ways;
+    this.garden.update(ways && (c.island?.crossings??0)>0,world.tick,c.island?.rainGarden);
     this.offering.visible = c.opened && c.rival === "waiting";
     this.catchRing.visible = c.rival === "diverted" && !c.bellFlight;
     this.answer.visible = c.rival !== "waiting";
