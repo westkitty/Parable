@@ -42,3 +42,7 @@ After the bell, look for the small violet cairn just northeast of the cottage ne
 ## The Cottage Ember
 
 Start a fresh chapter, bring the carved stone to both bell altars and learn Rain at the second. Look back over the original field toward the near cottage. If the field fire remains alight and the route is not protected, it can send an ember toward that cottage. Violet shards above the cairn mark the moment another god notices the danger. Release Rain over the cottage-side fire to help, or leave the Hand empty and see what violet does. Click the violet cairn afterward to see whether it actually put out flames. Early prevention is valid: no ember or rescue is forced if the fire was stopped or the landing ground is protected.
+
+## The Witness's Walk
+
+After the cottage fire, watch the people who were close enough to see it. One witness remembers who actually stopped the fire. When there's a safe moment after their immediate work, they walk to the violet cairn if the rival did it, or to the painted wall if the Hand's Rain did it. Hover over the witness to see why they are going. It is thanks, not conversion or a new source of prayer power. A fire that nobody saw, or Rain still held in the Hand, cannot earn this visit.
