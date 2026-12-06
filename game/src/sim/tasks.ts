@@ -1,4 +1,4 @@
-import { PLEDGE_STONE, pledgeFooting } from "./temple-pledge";
+import { PLEDGE_STONE, pledgeFooting, pledgeOf } from "./temple-pledge";
 import { HEARTH_VISIT_DELAY, RIVAL_CAIRN, THANKS_STONES, hearthWitnessOf, pendingStoneVisit } from "./hearth-witness";
 import { island, paintChosenMark } from "./island";
 // Village life: needs, jobs and emergencies. Every job is real work in the world: walk to the
@@ -397,6 +397,13 @@ function arrive(world: World, s: Settler, findPath: PathFn): void {
       t.ticks = secs(world, s, TEND_S, s.skill.carer);
       return setState(world, s, "tending");
     }
+    case "pledged_prayer": {
+      if (Math.hypot(s.x-t.tx,s.z-t.tz)>1.9 || nearestBurning(world.fire,t.tx,t.tz,5)) return finish(world,s);
+      const mark = pledgeOf(world,s)?.side==="violet" ? RIVAL_CAIRN : PLEDGE_STONE;
+      face(s,mark.x,mark.z);
+      t.ticks=PRAY_S*SIM_HZ;
+      return setState(world,s,"praying");
+    }
     case "temple_pledge": {
       if (!pledgeFooting(world,s) || Math.hypot(s.x-t.tx,s.z-t.tz)>1.9) return finish(world,s);
       face(s,PLEDGE_STONE.x,PLEDGE_STONE.z);
@@ -576,6 +583,18 @@ function complete(world: World, s: Settler, findPath: PathFn): void {
       if (w?.visitedAt === null) w.visitedAt = world.tick;
       return finish(world,s);
     }
+    case "pledged_prayer": {
+      const pledge=pledgeOf(world,s);
+      if (!pledge || world.outcome?.ended || s.lastPrayDay>=world.climate.day ||
+          Math.hypot(s.x-t.tx,s.z-t.tz)>1.9 || nearestBurning(world.fire,t.tx,t.tz,5)) return finish(world,s);
+      s.lastPrayDay=world.climate.day;
+      if (pledge.side==="hand") {
+        const before=world.power;
+        world.power=Math.min(POWER_MAX,world.power+3+s.piety*5);
+        world.events.push({type:"prayed",settler:s.id,power:world.power-before});
+      }
+      return finish(world,s);
+    }
     case "pray": {
       if (t.phase === 2) { paintChosenMark(world, s.id); return finish(world, s); }
       if (t.phase === 0) {
@@ -717,6 +736,14 @@ function tendTask(world: World, s: Settler, findPath: PathFn): boolean {
 function prayTask(world: World, s: Settler, findPath: PathFn): boolean {
   if (s.lastPrayDay >= world.climate.day || beliefScore(s) < PRAY_MIN_BELIEF || s.belief.resentment > 60) return false;
   if (nextRandom(world) > 0.02 + s.piety * 0.04) return false; // spread prayers across the day
+  const pledge=pledgeOf(world,s);
+  if (pledge) {
+    const spot=pledge.side==="violet" ? {x:RIVAL_CAIRN.x+1.8,z:RIVAL_CAIRN.z} : {x:25,z:-35};
+    if (nearestBurning(world.fire,spot.x,spot.z,6)) return false;
+    const path=findPath(s.x,s.z,spot.x,spot.z);
+    return !!path && !pathBurns(world,path) &&
+      beginTask(world,s,{kind:"pledged_prayer",phase:0,tx:spot.x,tz:spot.z,ref:0,ticks:0},()=>path);
+  }
   const m = LAYOUT.mural;
   const k = (s.id % 5) - 2;
   return beginTask(world, s, { kind: "pray", phase: 0, tx: m.x + 2.6, tz: m.z + k * 1.4, ref: 0, ticks: 0 }, findPath);

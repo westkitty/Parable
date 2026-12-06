@@ -128,6 +128,7 @@ export interface Task {
     | "tend"
     | "inspect_stone"
     | "temple_pledge"
+    | "pledged_prayer"
     | "hearth_visit"
     | "pray"
     | "paint"

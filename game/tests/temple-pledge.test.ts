@@ -60,3 +60,23 @@ it("rumour won't call a ceremony; a fire or absent participant cannot complete o
   stepTemplePledge(w);
   expect(w.chapter?.templePledge?.cancelled).toBe(true);
 });
+
+it.each(["hand","violet"] as const)("routes the pledged villager's normal next prayer to %s",side=>{
+  const {w,witness,listener}=setup(side);
+  w.power=17;
+  w.climate.day=3;
+  w.chapter!.templePledge={side,witness:witness.id,listener:listener.id,calledAt:850,pledgedAt:950};
+  Object.assign(witness,{x:21,z:12,job:"farmer",lastPrayDay:2,piety:1});
+  witness.belief.gratitude=100;
+  witness.belief.fear=0;
+  witness.belief.resentment=0;
+  for(let i=0;i<2600 && witness.lastPrayDay<3;i++){
+    w.tick++;
+    stepSettler(w,witness,walk);
+  }
+  expect(witness.lastPrayDay).toBe(3);
+  expect(w.power).toBe(side==="hand"?25:17);
+  expect(Math.abs(witness.z-(side==="hand"?-35:9))).toBeLessThan(1.9);
+  expect(listener.lastPrayDay).not.toBe(3);
+  expect(w.mural.progress).toBe(0);
+});
