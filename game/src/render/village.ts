@@ -1,3 +1,5 @@
+import { drawMark } from "./identity";
+import type { GodMark } from "../sim/island";
 // The village's buildings and works: houses (standing, burning, ruined, rising), the building site,
 // the wheat field, granary, well, the painted wall, and the old shrine. Kenney CC0 pieces, except
 // where noted as procedural (the mural painting, the shrine glyph, scaffold glow).
@@ -38,7 +40,7 @@ export class VillageView {
   private shownFood = -1;
   private muralCanvas!: HTMLCanvasElement;
   private muralTex!: THREE.CanvasTexture;
-  private muralShown = -1;
+  private muralShown = "";
   private muralGlow!: THREE.MeshBasicMaterial;
   private shrineGlyph!: THREE.Mesh;
   private shrineLight = new THREE.PointLight(new THREE.Color("#7fc8ff"), 0, 14, 1.4);
@@ -249,7 +251,7 @@ export class VillageView {
     this.muralPoint.set(m.x + 1.5, terrainHeight(m.x, m.z) + 1.2, m.z);
   }
 
-  private paintMural(progress: number, read: boolean): void {
+  private paintMural(progress: number, read: boolean, mark?: GodMark | null): void {
     const c = this.muralCanvas;
     const g = c.getContext("2d")!;
     g.fillStyle = "#d9cdb4"; // lime plaster
@@ -304,6 +306,10 @@ export class VillageView {
     if (progress > 0 && progress < 1) {
       g.fillStyle = "rgba(90,50,25,0.5)";
       g.fillRect(reveal - 4, 0, 4, c.height);
+    }
+    if (mark) {
+      g.save();g.translate(c.width-128,c.height/2);g.fillStyle="#b17b54";g.fillRect(-77,-68,154,136);
+      g.strokeStyle="#f9dab1";g.lineWidth=9;g.lineCap="round";drawMark(g,mark,53);g.restore();
     }
     this.muralTex.needsUpdate = true;
   }
@@ -432,10 +438,10 @@ export class VillageView {
       }
     }
     // Mural.
-    const mk = Math.round(world.mural.progress * 50) + (world.mural.read ? 1000 : 0);
+    const mk = `${Math.round(world.mural.progress * 50)}|${world.mural.read}|${world.chapter?.island?.painted ?? ""}`;
     if (mk !== this.muralShown) {
       this.muralShown = mk;
-      this.paintMural(world.mural.progress, world.mural.read);
+      this.paintMural(world.mural.progress, world.mural.read, world.chapter?.island?.painted);
     }
     this.muralGlow.opacity = world.mural.progress >= 1 && !world.mural.read ? 0.25 + 0.2 * Math.sin(this.t * 3) : world.mural.read ? 0.12 : 0;
     // Shrine.

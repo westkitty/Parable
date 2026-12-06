@@ -59,6 +59,7 @@ const FEELING_WORD: Record<Feeling, string> = {
 function reasonText(world: World, m: Memory): string {
   const who = m.about != null ? (getSettler(world, m.about)?.name ?? "a friend") : "a friend";
   switch (m.kind) {
+    case "heard_aftermath": return "I heard what the Hand did. I did not see it myself.";
     case "heard_dream": return "I heard the dream at the hearth.";
     case "saw_firebreak": return "The Hand opened a strip of bare earth.";
     case "saw_house_warded": return "The Hand sheltered a house beside the flames.";

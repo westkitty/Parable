@@ -1,7 +1,9 @@
+import type { IslandProgress } from "./island";
 import { SIM_DT, SIM_HZ } from "../config";
 import type { PathFn } from "../nav/grid";
+import { markRivalSpark } from "./island";
 import { shiftBelief, witnesses } from "./belief";
-import { fireCellCenter, igniteAt, nearestBurning } from "./fire";
+import { fireCellCenter, nearestBurning } from "./fire";
 import { remember, setState } from "./settler";
 import { LAYOUT, isWater, terrainHeight } from "./terrain";
 import type { Item, World } from "./types";
@@ -16,6 +18,8 @@ const RELAY = [0, 1, 2, 3];
 
 export interface Chapter {
   opened: boolean;
+  island?: IslandProgress;
+  bellFlight?: { item: number; began: number };
   hearers: number[];
   relayedAt: number;
   rival: "waiting" | "diverted" | "answered";
@@ -100,6 +104,14 @@ export function chapterShrine(world: World): void {
   if (!c?.opened || c.rival === "answered") return;
   const stone = world.items.find(i => i.kind === "bellstone");
   if (!stone) return;
+  if (c.bellFlight) {
+    const u = Math.min(1,(world.tick - c.bellFlight.began)/22);
+    const x = LAYOUT.shrine.x+(CATCH.x-LAYOUT.shrine.x)*u;
+    const z = LAYOUT.shrine.z+(CATCH.z-LAYOUT.shrine.z)*u;
+    stone.p = [x,terrainHeight(x,z)+0.65+Math.sin(u*Math.PI)*2.35,z];
+    if (u >= 1) { delete c.bellFlight; stone.state="loose"; moveBell(world,stone,CATCH.x,CATCH.z,false); }
+    return;
+  }
   if (stone.state === "loose" && (stone.p[1] < -1.5 || (isWater(stone.p[0], stone.p[2]) && stone.restTicks > 25) ||
       Math.max(Math.abs(stone.p[0]), Math.abs(stone.p[2])) > 75)) {
     const target = c.rival === "waiting" ? BELL_START : CATCH;
@@ -108,7 +120,11 @@ export function chapterShrine(world: World): void {
   }
   if (c.rival === "waiting" && at(stone, LAYOUT.shrine.x, LAYOUT.shrine.z, 2.4)) {
     c.rival = "diverted";
-    moveBell(world, stone, CATCH.x, CATCH.z, true);
+    c.bellFlight = {item: stone.id, began: world.tick};
+    stone.state = "stacked"; // leaves Rapier while the authored rival impulse is shown
+    stone.godTouched = false;
+    stone.v = [0,0,0]; stone.w = [0,0,0];
+    world.events.push({type:"chapter_bell_move",item:stone.id,rival:true});
     return;
   }
   if (c.rival === "diverted" && at(stone, SECOND_ALTAR.x, SECOND_ALTAR.z, 2.25)) {
@@ -144,9 +160,7 @@ export function stepChapterValley(world: World): void {
     c.fireStarted = true;
     const { x, z } = CHAPTER_FIRE;
     // Rain or a ward laid ahead of the spark may stop it: ignition honors both.
-    const count = igniteAt(world, x, z, 3.1, false);
-    world.events.push({ type: "lightning", x, z });
-    if (count === 0) world.events.push({ type: "chapter_spark_died" });
+    markRivalSpark(world,x,z);
   }
   if (c.fireStarted && (world.tick % 20) === 0) {
     const threat = world.sanctuaries.find(s => nearestBurning(world.fire, s.x, s.z, s.r + 4) &&

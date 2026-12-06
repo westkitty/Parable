@@ -29,7 +29,10 @@ it("the bell needs two settled deliveries, and the rival interruption preserves 
   place(bell, LAYOUT.shrine.x, LAYOUT.shrine.z); bell.restTicks = 2;
   chapterShrine(w); expect(w.chapter?.rival).toBe("waiting");
   bell.restTicks = 9; chapterShrine(w);
-  expect(w.chapter?.rival).toBe("diverted"); expect(bell.p[0]).toBe(CATCH.x); expect(w.shrine.awakened).toBe(false);
+  expect(w.chapter?.rival).toBe("diverted"); expect(w.shrine.awakened).toBe(false);
+  w.tick += 11; chapterShrine(w); expect(bell.p[1]).toBeGreaterThan(terrainHeight(bell.p[0],bell.p[2])+2);
+  expect(bell.state).toBe("stacked");
+  w.tick += 11; chapterShrine(w); expect(bell.p[0]).toBe(CATCH.x);expect(bell.state).toBe("loose");
   expect(w.events).toContainEqual({type:"chapter_bell_move",item:bell.id,rival:true});
   place(bell, SECOND_ALTAR.x, SECOND_ALTAR.z); chapterShrine(w);
   expect(w.chapter?.rival).toBe("answered"); expect(w.shrine.awakened).toBe(true);

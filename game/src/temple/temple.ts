@@ -1,3 +1,5 @@
+import { MARK_LABEL, type GodMark } from "../sim/island";
+import { drawMark } from "../render/identity";
 // The temple's front chamber: Save / Load / Restart as carved stone tablets touched with the hand.
 // No words anywhere: each tablet carries a glyph (keep = closed spiral, return = open hand, renew = rising sun).
 import * as THREE from "three";
@@ -6,7 +8,7 @@ import { MIRACLES } from "../input/gesture";
 import { TOWN, loadGLB } from "../render/assets";
 import { MIRACLE_COLOUR, drawGesture } from "../render/glyphs";
 
-export type TabletAction = "save" | "load" | "restart" | "door" | "records" | "beacon" | "golem";
+export type TabletAction = "save" | "load" | "restart" | "door" | "records" | "beacon" | "golem" | `mark-${GodMark}` | "calm-camera" | "ritual-study";
 
 /** One finished Dry Year, as carved on the records wall. */
 export interface TempleRecord {
@@ -22,6 +24,9 @@ export interface TempleRecord {
 
 export interface TempleState {
   learned: string[];
+  symbol?: GodMark | null;
+  calmCamera?: boolean;
+  ritualStudy?: boolean;
   power: number; // 0..100
   records: TempleRecord[];
 }
@@ -34,6 +39,8 @@ export class TempleChamber {
   private raycaster = new THREE.Raycaster();
   hovered: TabletAction | null = null;
   private t = 0;
+  private current: TempleState | null = null;
+  private showIsland = false;
   private torches: THREE.PointLight[] = [];
   private plaques = new Map<string, THREE.MeshStandardMaterial>();
   private brazier!: THREE.PointLight;
@@ -45,7 +52,8 @@ export class TempleChamber {
   recordsOpen = false;
   private lookAt = new THREE.Vector3(0, 1.5, -3.6);
 
-  async init(): Promise<void> {
+  async init(showIsland = false): Promise<void> {
+    this.showIsland=showIsland;
     const s = this.scene;
     s.background = new THREE.Color("#120c08");
     s.fog = new THREE.Fog(new THREE.Color("#120c08"), 8, 22);
@@ -202,6 +210,28 @@ export class TempleChamber {
     s.add(wall);
     this.tablets.push({ mesh: wall, action: "records", glow: 0 }); // touching the wall turns back
     this.drawRecords([]);
+    if (this.showIsland) {
+      const options: [TabletAction,string,number,number][] = [
+        ["mark-reed",MARK_LABEL.reed,-2.35,0.78], ["mark-sun",MARK_LABEL.sun,-1.18,0.78], ["mark-fork",MARK_LABEL.fork,-0.01,0.78],
+        ["calm-camera","Calm view",1.22,0.78], ["ritual-study","Ritual study",2.39,0.78],
+      ];
+      for (const [action,label,x,y] of options) {
+        const draw = (g:CanvasRenderingContext2D) => {
+          g.save();g.translate(0,-42);g.lineWidth=10;
+          if (action.startsWith("mark-")) drawMark(g,action.slice(5) as GodMark,57);
+          else if (action==="calm-camera") { g.beginPath();g.moveTo(-68,0);g.quadraticCurveTo(0,-46,68,0);g.quadraticCurveTo(0,46,-68,0);g.stroke(); }
+          else drawSpiral(g);
+          g.restore();
+          g.font="bold 31px Georgia";g.textAlign="center";g.fillText(label,0,88);
+        };
+        const face = new THREE.MeshStandardMaterial({color:"#deca98",map:glyphTexture(draw,true),emissive:"#edbd74",
+          emissiveMap:glyphTexture(draw,false),emissiveIntensity:0.2});
+        const slab=new THREE.Mesh(new THREE.BoxGeometry(0.97,0.65,0.18),[stone,stone,stone,stone,face,stone]);
+        slab.position.set(x,y,-2.94);s.add(slab);this.tablets.push({mesh:slab,action,glow:0});
+      }
+      // Independent lighting for the identity/options row, not a persistent world HUD.
+      const light=new THREE.PointLight("#ffca88",9,8,1.7);light.position.set(0,1.55,-1.3);s.add(light);
+    }
     this.camera.position.set(0, 1.9, 3.4);
     this.camera.lookAt(0, 1.5, -3.6);
     this.hand.group.scale.setScalar(0.6);
@@ -239,6 +269,7 @@ export class TempleChamber {
   /** Refresh learned plaques, brazier and records (cheap when nothing changed). */
   setState(st: TempleState): void {
     this.power = st.power;
+    this.current = st;
     const key = `${st.learned.join()}|${st.records.length}`;
     if (key === this.stateKey) return;
     this.stateKey = key;
@@ -336,7 +367,11 @@ export class TempleChamber {
       tb.glow += ((this.hovered === tb.action ? 1 : 0) - tb.glow) * Math.min(1, dt * 8);
       const mats = Array.isArray(tb.mesh.material) ? tb.mesh.material : [tb.mesh.material];
       const m = mats[4] as THREE.MeshStandardMaterial | undefined;
-      if (m && "emissiveIntensity" in m && tb.action !== "door") m.emissiveIntensity = 0.15 + tb.glow * 1.4;
+      if (m && "emissiveIntensity" in m && tb.action !== "door") {
+        const selected=tb.action===`mark-${this.current?.symbol}` || tb.action==="calm-camera" && this.current?.calmCamera ||
+          tb.action==="ritual-study" && this.current?.ritualStudy;
+        m.emissiveIntensity = (selected ? 1.05 : 0.15) + tb.glow * 1.4;
+      }
     }
     this.torches.forEach((l, i) => (l.intensity = 8 + Math.sin(this.t * 11 + i * 2) * 0.8 + Math.sin(this.t * 4.3 + i) * 0.6));
     this.hand.update(dt);

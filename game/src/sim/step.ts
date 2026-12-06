@@ -1,3 +1,4 @@
+import { buildReachShrine, relayAftermath } from "./island";
 import { chapterShrine, stepChapterValley, stepOpening } from "./chapter";
 import { FIRE_IGNITE_RADIUS, MIRACLE_COST, RAIN_S, SANCTUARY_RADIUS, SANCTUARY_S, SIM_HZ } from "../config";
 import type { PathFn } from "../nav/grid";
@@ -25,7 +26,7 @@ export function stepWorld(world: World, findPath: PathFn, opts: { settlers?: boo
     stepMiracles(world);
     stepGolems(world, findPath);
   }
-  if (world.chapter) { chapterShrine(world); stepChapterValley(world); }
+  if (world.chapter) { chapterShrine(world); stepChapterValley(world); buildReachShrine(world); relayAftermath(world); }
   else checkShrine(world);
   const gathering = opts.settlers !== false ? stepOpening(world, findPath) : new Set<number>();
   if (opts.settlers !== false) for (const s of world.settlers) if (!gathering.has(s.id)) stepSettler(world, s, findPath);
@@ -59,14 +60,14 @@ export function groundAt(x: number, z: number): number {
 }
 
 /** Miracles cost prayer power. The M1 solo scenario keeps the Fireball free. */
-export function canAfford(world: World, miracle: string): boolean {
+export function canAfford(world: World, miracle: string, cost = MIRACLE_COST[miracle] ?? 0): boolean {
   if (world.scenario === "solo") return true;
-  return world.power >= (MIRACLE_COST[miracle] ?? 0);
+  return world.power >= cost;
 }
-export function spend(world: World, miracle: string): void {
+export function spend(world: World, miracle: string, cost = MIRACLE_COST[miracle] ?? 0): void {
   world.miraclesCast += 1;
   if (world.scenario === "solo") return;
-  world.power = Math.max(0, world.power - (MIRACLE_COST[miracle] ?? 0));
+  world.power = Math.max(0, world.power - cost);
 }
 
 export function castRain(world: World, x: number, z: number): number {

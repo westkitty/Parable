@@ -152,7 +152,7 @@ export function dropGolem(world: World, g: Golem, x: number, z: number): GolemJo
   g.stateTicks = 0;
   g.path = [];
   g.target = null;
-  if (g.awake) g.job = jobAt(world, x, z);
+  if (g.awake) g.job = g.taught ? "haul" : jobAt(world, x, z);
   return g.job;
 }
 
@@ -201,12 +201,23 @@ function worked(world: World, g: Golem, what: string, belief: string): void {
   }
 }
 
+/** Teach a wooden vessel where the Hand picked up the log it delivered. */
+export function teachHaul(world: World, id: number, sourceX: number, sourceZ: number): boolean {
+  const g = world.golems.find(q=>q.id===id);
+  if (!g?.awake || g.state==="held" || !Number.isFinite(sourceX) || !Number.isFinite(sourceZ) ||
+      Math.hypot(sourceX-world.woodpile.x,sourceZ-world.woodpile.z)<5) return false;
+  dropLoad(world,g);
+  g.taught={x:sourceX,z:sourceZ}; g.job="haul"; g.target=null; g.path=[]; g.state="idle"; g.stateTicks=0;
+  return true;
+}
+
 function nearestLooseLog(world: World, g: Golem): Item | undefined {
   const ring = world.golemForm;
   let best: Item | undefined;
   let bd = 70;
   for (const it of world.items) {
     if (it.kind !== "log" || it.state !== "loose" || it.claimedBy != null || it.restTicks < 10) continue;
+    if (g.taught && Math.hypot(it.p[0]-g.taught.x,it.p[2]-g.taught.z)>9) continue;
     if (Math.hypot(it.p[0] - ring.x, it.p[2] - ring.z) < GOLEM_RING_RADIUS + 0.5) continue; // never eat the ring's logs
     if (Math.hypot(it.p[0] - world.woodpile.x, it.p[2] - world.woodpile.z) < 2.5) continue;
     const d = Math.hypot(it.p[0] - g.x, it.p[2] - g.z);
@@ -258,7 +269,7 @@ function haulTick(world: World, g: Golem, findPath: PathFn): void {
     it.state = "carried";
     it.claimedBy = -g.id;
     g.carrying = it.id;
-    const site = openSite(world);
+    const site = g.taught ? undefined : openSite(world);
     const dest = site && site.have < site.need ? site : world.woodpile;
     g.target = site && dest === site ? site.id : null;
     walkTo(g, dest.x + 1.5, dest.z + 1.5, findPath);
@@ -274,7 +285,7 @@ function haulTick(world: World, g: Golem, findPath: PathFn): void {
     return;
   }
   // idle: find work
-  if (world.tick % 10 !== g.id % 10) return;
+  if (world.tick % 10 !== g.id % 10 || g.taught && world.woodpile.count >= 6) return;
   const log = nearestLooseLog(world, g);
   if (log) {
     log.claimedBy = -g.id;
@@ -282,6 +293,7 @@ function haulTick(world: World, g: Golem, findPath: PathFn): void {
     walkTo(g, log.p[0], log.p[2], findPath);
     return;
   }
+  if (g.taught) return;
   // No loose logs: carry woodpile wood to a site that needs it.
   const site = openSite(world);
   if (site && site.have < site.need && world.woodpile.count > 0) {

@@ -1,3 +1,4 @@
+import { chooseMark, crossReach, finishStudy, HOME_WAY, island, localCost, pourStudy, REACH, REACH_SHRINE, REACH_WAY, reserveStudy, upgradeStudy, type GodMark, type HeldCharge } from "./sim/island";
 import { startChapter, BREAK, CATCH, SECOND_ALTAR, CHAPTER_FIRE } from "./sim/chapter";
 import { ChapterView } from "./render/chapter";
 import * as THREE from "three";
@@ -22,7 +23,7 @@ import { TerrainView } from "./render/terrain";
 import { Vegetation, windUniform } from "./render/vegetation";
 import { burningCount, createFireGrid, igniteAt, scorchedCount } from "./sim/fire";
 import { computeOutcome } from "./sim/economy";
-import { dropGolem, grabGolem, wakeGolem } from "./sim/golems";
+import { dropGolem, grabGolem, teachHaul, wakeGolem } from "./sim/golems";
 import { castBeacon, castFertility, castHeal, castLightning, castStone, castWind } from "./sim/miracles";
 import { beliefSummary, villageBelief } from "./sim/belief";
 import { deserialize, hashWorld, serialize } from "./sim/save";
@@ -105,7 +106,7 @@ async function boot(): Promise<void> {
   document.body.appendChild(cairnLabel);
   const fireView = new FireView(flames, smoke, scene);
   const chamber = new TempleChamber();
-  await chamber.init();
+  await chamber.init(CHAPTER);
 
   const hand = new Hand();
   scene.add(hand.group);
@@ -121,7 +122,7 @@ async function boot(): Promise<void> {
   const findPath = makePathFinder(buildWalkable());
   function makeWorld(): World {
     const w = createWorld(SEED, SCENARIO);
-    if (CHAPTER) startChapter(w);
+    if (CHAPTER) { startChapter(w); if (params.get("ritual") === "study") island(w)!.ritualStudy=true; }
     return w;
   }
   let world: World = makeWorld();
@@ -167,6 +168,26 @@ async function boot(): Promise<void> {
   const settlerOf = (id: number): Settler | undefined => getSettler(world, id);
   const pickableSettler = (s: Settler) => s.alive && s.state !== "airborne" && s.state !== "dead";
   let heldCloud: number | null = null;
+  let charge: HeldCharge | null = null;
+  let travelling = false;
+  let lastPour = -1;
+  let teachGolemId: number | null = null;
+  let taughtLog: {id:number;x:number;z:number} | null = null;
+  function endCharge(commit: boolean): void {
+    if (charge) { finishStudy(world, charge, commit); charge=null; }
+  }
+  function cancelCharge(): void {
+    if (!charge) return;
+    if (heldCloud!=null) {
+      world.clouds=world.clouds.filter(c=>c.id!==heldCloud);
+      heldCloud=null;
+    }
+    if (held?.kind==="item") {
+      const it=getItem(world,held.id);
+      if (it?.kind==="fireball") { dissolveFireball(it); physics.remove(it.id); held=null; hand.setPose("open"); }
+    }
+    endCharge(false);
+  }
   let studyTime = 0;
   let endShown = false;
   const endCard = document.createElement("div");
@@ -248,6 +269,7 @@ async function boot(): Promise<void> {
           }
           if (s.targetItem === it.id) s.targetItem = null;
         }
+        if (teachGolemId !== null && it.kind === "log") taughtLog={id:it.id,x:it.p[0],z:it.p[2]};
         it.state = "held";
         it.claimedBy = null;
         it.godTouched = true;
@@ -293,8 +315,15 @@ async function boot(): Promise<void> {
         if (!it) return;
         if (it.kind === "fireball" && (gentle || safe)) {
           dissolveFireball(it);
+          endCharge(false);
           puff(it.p);
         } else if (gentle) {
+          if (!safe && teachGolemId!==null && taughtLog?.id===it.id &&
+              Math.hypot(gp.x-world.woodpile.x,gp.z-world.woodpile.z)<3.25 &&
+              teachHaul(world,teachGolemId,taughtLog.x,taughtLog.z)) {
+            chapterSays("The vessel learned where you found wood. It will repeat the haul when the store runs low.",gp.x,gp.z,7);
+            teachGolemId=null;taughtLog=null;
+          }
           it.state = "loose";
           // Rest height from the land under the log's centre and both ends, so it never starts buried on a slope.
           const ax = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion(it.q[0], it.q[1], it.q[2], it.q[3]));
@@ -310,6 +339,11 @@ async function boot(): Promise<void> {
           physics.sync(world);
           physics.place(it.id, it.p);
         } else {
+          // Tier II is poured while the grip is held. Letting go refunds any unused charge.
+          if (it.kind === "fireball" && charge?.tier === 2) {
+            dissolveFireball(it);endCharge(false);hand.setPose("open");return;
+          }
+          if (it.kind === "fireball") endCharge(true);
           it.state = "loose";
           it.v = v;
           // Tumble about the horizontal axis across the throw (deterministic: no random spin).
@@ -333,12 +367,25 @@ async function boot(): Promise<void> {
     },
     interact(_ray, ground) {
       if (heldCloud != null) {
+        if (ground) lastGround.copy(ground);
         dropCloud();
         return true;
       }
       return interactWorld(ground);
     },
-    blocked: () => templeMode !== "world" || world.chapter?.opened === false,
+    blocked: () => templeMode !== "world" || travelling || world.chapter?.opened === false,
+    ritualStudy: () => !!island(world)?.ritualStudy,
+    traceHeld: () => charge !== null,
+    resolveHeldGesture(r) {
+      if (!charge) return false;
+      if (r === "shake") { cancelCharge(); controller.ritual.disarm(); return true; }
+      if (r.kind==="spiral" && upgradeStudy(world,charge)) {
+        chapterSays("The flame flows now. Hold and move the right button to pour; release to stop.",lastGround.x,lastGround.z,6);
+        return true;
+      }
+      return false;
+    },
+    cancelRitual: cancelCharge,
 
     chamberPointer(ndc, click) {
       if (templeMode !== "chamber") return;
@@ -394,6 +441,36 @@ async function boot(): Promise<void> {
 
   function interactWorld(ground: THREE.Vector3 | null): boolean {
     if (!ground) return false;
+    const a=island(world);
+    if (a && world.chapter?.rival==="answered") {
+      const gate=a.travel==="valley"?HOME_WAY:REACH_WAY;
+      if (Math.hypot(ground.x-gate.x,ground.z-gate.z)<3.4) {
+        controller.safeRelease();
+        const toward=a.travel==="valley"?"reach":"valley";
+        if(crossReach(world,toward)) {
+          travelling=true;
+          const p=toward==="reach"?REACH:HOME_WAY;
+          const done=()=>{ travelling=false; chapterSays(toward==="reach"?
+            "The Far Reach. Lay two logs at the green ring to raise a small shrine.":
+            "The valley. The Reach shrine's blessing stayed where you built it.",p.x,p.z,7); };
+          if(a.calmCamera) { rig.set({tx:p.x,tz:p.z,yaw:rig.yaw,dist:27});done(); }
+          else rig.flyTo={target:new THREE.Vector3(p.x,0,p.z),dist:27,yaw:rig.yaw,t:0,dur:1.1,from:rig.state(),done};
+        }
+        return true;
+      }
+      if(a.travel==="reach" && Math.hypot(ground.x-REACH_SHRINE.x,ground.z-REACH_SHRINE.z)<3.4) {
+        chapterSays(a.shrineBuilt ? "Rain and Sanctuary cost less close to this shrine." : "Lay two logs here to raise the Reach shrine.",REACH_SHRINE.x,REACH_SHRINE.z,6);
+        return true;
+      }
+    }
+    if (a && !held) {
+      const g=world.golems.find(g=>g.awake && Math.hypot(g.x-ground.x,g.z-ground.z)<2.8);
+      if (g) {
+        teachGolemId=g.id;taughtLog=null;
+        chapterSays("Show the vessel a haul: take a log and set it down at the village woodpile.",g.x,g.z,8);
+        return true;
+      }
+    }
     if (world.chapter?.opened && !world.chapter.breakBuilt && Math.hypot(ground.x - BREAK.x, ground.z - BREAK.z) < 3) {
       chapterSays("Set a log between the posts. This strip can be cleared before the fire reaches the cottages.", BREAK.x, BREAK.z, 7);
       return true;
@@ -461,9 +538,20 @@ async function boot(): Promise<void> {
       fizzle(`${kind} not learned`);
       return false;
     }
-    if (!canAfford(world, kind)) {
-      fizzle(`${kind} needs ${MIRACLE_COST[kind]} power, have ${Math.floor(world.power)}`);
+    const study=island(world)?.ritualStudy && (kind==="rain" || kind==="fireball");
+    const cost=localCost(world,kind,MIRACLE_COST[kind] ?? 0,at.x,at.z);
+    if (!canAfford(world, kind,cost)) {
+      fizzle(`${kind} needs ${cost} power, have ${Math.floor(world.power)}`);
       return false;
+    }
+    if (study && (kind==="fireball" || kind==="rain")) {
+      if (charge || held || heldCloud!=null) return false;
+      const reserved=reserveStudy(world,kind,at.x,at.z);
+      if (!reserved) return false;
+      if (kind==="fireball" && !summonFireball()) { finishStudy(world,reserved,false);return false; }
+      if (kind==="rain") heldCloud=castRain(world,at.x,at.z);
+      charge=reserved;lastPour=-1;
+      return true;
     }
     if (kind === "fireball") {
       if (!summonFireball()) return false;
@@ -507,7 +595,7 @@ async function boot(): Promise<void> {
       }
       note(`golem ${id} woke`);
     }
-    spend(world, kind);
+    spend(world, kind,cost);
     return true;
   }
 
@@ -528,6 +616,7 @@ async function boot(): Promise<void> {
       c.held = false;
       c.x = lastGround.x;
       c.z = lastGround.z;
+      endCharge(true);
       note(`rain dropped at ${c.x.toFixed(0)},${c.z.toFixed(0)}`);
     }
     heldCloud = null;
@@ -590,7 +679,7 @@ async function boot(): Promise<void> {
       dist: 7,
       yaw,
       t: 0,
-      dur: TEST ? 0.5 : 1.3,
+      dur: TEST ? 0.5 : island(world)?.calmCamera ? 0.35 : 1.3,
       from: rig.state(),
       done: () => {
         fadeTo(1, () => {
@@ -621,6 +710,7 @@ async function boot(): Promise<void> {
   }
 
   async function doSave(): Promise<string> {
+    controller.safeRelease();
     const text = serialize(world, rig.state());
     await writeSave(text, SAVE_KEY);
     note(`saved ${hashWorld(world)}`);
@@ -640,6 +730,7 @@ async function boot(): Promise<void> {
     held = null;
     heldCloud = null;
     world = w;
+    travelling=false;teachGolemId=null;taughtLog=null;
     chapterSpeech = null;
     for (const c of world.clouds) c.held = false;
     baseFuel = createFireGrid(world.scenario === "village").fuel;
@@ -659,6 +750,10 @@ async function boot(): Promise<void> {
   }
   async function tablet(a: TabletAction): Promise<void> {
     if (a === "door") return exitTemple();
+    const progress=island(world);
+    if(a==="calm-camera" && progress){progress.calmCamera=!progress.calmCamera;return;}
+    if(a==="ritual-study" && progress){ progress.ritualStudy=!progress.ritualStudy;return;}
+    if (a.startsWith("mark-") && progress) { chooseMark(world,a.slice(5) as GodMark);return; }
     if (a === "records") {
       chamber.toggleRecords();
       return;
@@ -721,11 +816,20 @@ async function boot(): Promise<void> {
         sparkle(10, 19, 3, [1.2, 0.8, 0.35]);
       } else if (e.type === "chapter_bell_move") {
         const it = getItem(world, e.item);
-        if (it) { physics.remove(it.id); physics.sync(world); physics.place(it.id, it.p); }
+        if (it) { physics.remove(it.id); physics.sync(world); if (it.state==="loose") physics.place(it.id,it.p); }
         if (e.rival) {
           chapterView?.onRival(time);
           chapterSays("Another presence has thrown the bell aside. The twin uprights still answer.", CATCH.x, CATCH.z, 8);
         }
+      } else if (e.type==="island_rival_spark") {
+        miracles.strike(e.x,e.z);
+        chapterSays(e.ignited ? "A violet spark struck the near field. The first fire is not yours." :
+          "The rival's spark found no dry purchase.",e.x,e.z,6);
+      } else if (e.type==="island_mark") {
+        const painter=settlerOf(e.painter), m=LAYOUT.mural;
+        chapterSays(`${painter?.name??"A villager"}: I have painted your mark on the wall.`,m.x,m.z,5);
+      } else if (e.type==="island_shrine") {
+        chapterSays("The Reach shrine stands. Rain and Sanctuary cost less on this ground.",REACH_SHRINE.x,REACH_SHRINE.z,7);
       } else if (e.type === "chapter_spark_died") {
         chapterSays("The first spark found no dry purchase.", CHAPTER_FIRE.x, CHAPTER_FIRE.z, 5);
       } else if (e.type === "chapter_aid") {
@@ -849,7 +953,13 @@ async function boot(): Promise<void> {
     fade.style.display = fadeValue > 0.001 ? "block" : "none";
 
     rig.update(dt);
-    if (templeMode === "world") controller.refresh();
+    if (templeMode === "world" && !travelling) controller.refresh();
+    if (charge?.tier===2 && controller.isRightHeld && templeMode==="world" && !travelling &&
+        time-lastPour>0.25 && controller.ground) {
+      const p=controller.ground;lastPour=time;
+      if(pourStudy(world,charge,p.x,p.z)) sparkle(p.x,p.z,1.8,[1.7,0.52,0.15]);
+      if(charge.paid===0) cancelCharge();
+    }
     if (controller.ground) lastGround.copy(controller.ground);
 
     // Hand: follows this frame's touch point; lower to reach over a grabbable; higher when carrying.
@@ -857,7 +967,7 @@ async function boot(): Promise<void> {
     const lift = held ? HAND_CARRY_HEIGHT + (held.kind === "settler" ? 1.6 : held.kind === "golem" ? 3.4 : 0) : hover ? HAND_HOVER_HEIGHT * 0.75 : HAND_HOVER_HEIGHT;
     handTarget.set(lastGround.x, lastGround.y + lift + 0.35, lastGround.z);
     if (!held) hand.setPose(hover ? "reach" : "open");
-    hand.setArmed(controller.armed() ? 1 : 0);
+    hand.setArmed(charge?.tier===2 || controller.armed() ? 1 : 0);
     // A held rain cloud rides with the hand.
     if (heldCloud != null) {
       const c = world.clouds.find((x) => x.id === heldCloud);
@@ -983,7 +1093,7 @@ async function boot(): Promise<void> {
     currentBubbleDetail = bubbleDetail;
     // The hand glows warmer with more prayer power (village only).
     hand.setPower(village ? world.power / 100 : 1);
-    if (templeMode === "chamber" || templeMode === "fading-in") chamber.setState({ learned: world.learned, power: village ? world.power : 100, records: loadRecordsCached() });
+    if (templeMode === "chamber" || templeMode === "fading-in") chamber.setState({ learned: world.learned, power: village ? world.power : 100, records: loadRecordsCached(), symbol:island(world)?.symbol, calmCamera:island(world)?.calmCamera, ritualStudy:island(world)?.ritualStudy });
     // The year's end: a card with what happened, saved to the temple records.
     if (world.outcome?.ended && !endShown) {
       endShown = true;
@@ -1135,6 +1245,7 @@ async function boot(): Promise<void> {
         outcome: world.outcome,
         belief: world.scenario === "village" ? villageBelief(world) : 0,
         heldCloud,
+        charge: charge ? {...charge} : null,
         endCardVisible: endCard.style.display !== "none",
         bubbleDetail: currentBubbleDetail,
         alive: world.settlers.filter((x) => x.alive).length,

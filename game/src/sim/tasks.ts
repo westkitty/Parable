@@ -1,3 +1,4 @@
+import { island, paintChosenMark } from "./island";
 // Village life: needs, jobs and emergencies. Every job is real work in the world: walk to the
 // thing, spend time doing it, carry the result to where it is used.
 import {
@@ -533,6 +534,7 @@ function complete(world: World, s: Settler, findPath: PathFn): void {
       return finish(world, s);
     }
     case "pray": {
+      if (t.phase === 2) { paintChosenMark(world, s.id); return finish(world, s); }
       if (t.phase === 0) {
         const gain = 3 + s.piety * 5;
         world.power = Math.min(POWER_MAX, world.power + gain);
@@ -690,6 +692,12 @@ export function villageIdle(world: World, s: Settler, findPath: PathFn): void {
   if (s.energy < 0.28) {
     const [hx, hz] = homeDoor(world, s);
     if (beginTask(world, s, { kind: "rest", phase: 0, tx: hx, tz: hz, ref: 0, ticks: 0 }, findPath)) return;
+  }
+  const a = island(world);
+  if (a?.symbol && a.painted !== a.symbol && (a.painter === s.id || world.tick - a.chosenAt > 20 * SIM_HZ) &&
+      !world.settlers.some(p => p.task?.kind === "pray" && p.task.phase === 2)) {
+    const m = LAYOUT.mural;
+    if (beginTask(world,s,{kind:"pray",phase:2,tx:m.x+2,tz:m.z,ref:0,ticks:0},findPath)) { a.painter=s.id; return; }
   }
   if (s.job === "carer" && tendTask(world, s, findPath)) return;
   if (prayTask(world, s, findPath)) return;

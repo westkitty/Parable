@@ -11,7 +11,7 @@ import {
   THROW_MIN_SPEED,
 } from "../config";
 import { CameraRig, rayTerrain } from "../render/camera";
-import { Ritual, analyzeGesture, pathLength, type GesturePoint, type GestureResult, type Miracle } from "./gesture";
+import { Ritual, analyzeGesture, isDissolveShake, pathLength, type GesturePoint, type GestureResult, type Miracle } from "./gesture";
 
 export type Grabbable = { kind: "item" | "settler" | "golem"; id: number };
 export type InputMode = "hover" | "pan" | "orbit" | "carry";
@@ -30,6 +30,10 @@ export interface GameApi {
   chamberPointer(ndc: THREE.Vector2, click: boolean): void;
   onTrace(points: THREE.Vector3[], style: "drawing" | "drawing-armed" | "armed" | "cast"): void;
   onGesture(r: GestureResult): void;
+  ritualStudy?(): boolean;
+  traceHeld?(): boolean;
+  resolveHeldGesture?(r: GestureResult | "shake"): boolean;
+  cancelRitual?(): void;
 }
 
 import { estimateThrow, type ThrowSample } from "./throw";
@@ -164,7 +168,7 @@ export class Controller {
     this.updateRay(x, y);
     if (this.game.holding()) this.sample(t);
     if (this.mode === "hover" && !this.game.holding()) this.hover = this.game.pick(this.ground, this.ray);
-    if (this.mode === "hover" && buttons === 0 && !this.game.holding()) this.gesturePoint(x, y, t);
+    if (this.mode === "hover" && buttons === 0 && (!this.game.holding() || this.game.traceHeld?.())) this.gesturePoint(x, y, t);
   }
 
   private up(e: PointerEvent): void {
@@ -218,6 +222,7 @@ export class Controller {
     if (this.game.holding()) this.game.release([0, 0, 0], true, this.ground, true);
     this.stroke = [];
     this.ritual.disarm();
+    this.game.cancelRitual?.();
     this.game.onTrace([], "drawing");
     this.samples = [];
     this.leftDown = null;
@@ -281,9 +286,14 @@ export class Controller {
     const pts = this.stroke;
     this.stroke = [];
     if (!analyze || pts.length < 12) return;
+    if (this.game.traceHeld?.() && isDissolveShake(pts) && this.game.resolveHeldGesture?.("shake")) return;
     const r = analyzeGesture(pts);
     this.game.onGesture(r);
-    const outcome = this.ritual.feed(r, this.nowMs());
+    if (this.game.traceHeld?.()) {
+      if (this.game.resolveHeldGesture?.(r)) this.game.onTrace(pts.filter(p=>p.w).map(p=>p.w!),"armed");
+      return;
+    }
+    const outcome = this.ritual.feed(r, this.nowMs(), this.game.ritualStudy?.());
     if (outcome === "armed") {
       this.game.onTrace(pts.filter((p) => p.w).map((p) => p.w!), "armed");
     } else if (outcome) {

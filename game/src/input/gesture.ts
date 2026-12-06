@@ -317,8 +317,8 @@ export class Ritual {
   disarm(): void {
     this.armedUntil = 0;
   }
-  feed(r: GestureResult, now: number): "armed" | Miracle | null {
-    if (r.kind === "spiral" && (r.clockwise || this.acceptCounterClockwise)) {
+  feed(r: GestureResult, now: number, study = false): "armed" | Miracle | null {
+    if (r.kind === "spiral" && (r.clockwise || this.acceptCounterClockwise || study)) {
       this.armedUntil = now + this.armMs;
       return "armed";
     }
@@ -327,4 +327,21 @@ export class Ritual {
     if (cast) this.armedUntil = 0;
     return cast;
   }
+}
+
+/** Meant for a held ritual only: a fast horizontal shake, not an arbitrary wiggle. */
+export function isDissolveShake(pts: GesturePoint[]): boolean {
+  if(pts.length<12)return false;
+  const a=pts[0], b=pts[pts.length-1], span=b.t-a.t, box=boundingBox(pts);
+  if(span<100 || span>680 || box.w<76 || box.h>box.w*.36 || Math.abs(b.x-a.x)>box.w*.55) return false;
+  // Track horizontal extrema directly: collinear backtracking can vanish under polyline simplification.
+  let extreme = a.x, dir = 0, turns = 0;
+  const minSwing = box.w * 0.39;
+  for (const p of pts) {
+    const dx = p.x - extreme;
+    if (dir === 0) { if (Math.abs(dx) > minSwing) {dir=Math.sign(dx);extreme=p.x;} }
+    else if (dx * dir > 0) extreme=p.x;
+    else if (Math.abs(dx) > minSwing) {dir=-dir;extreme=p.x;turns++;}
+  }
+  return turns>=4 && pathLength(pts)>box.w*3.5;
 }

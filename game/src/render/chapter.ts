@@ -1,3 +1,4 @@
+import { HOME_WAY, REACH_WAY, REACH_SHRINE } from "../sim/island";
 import * as THREE from "three";
 import { drawGesture } from "./glyphs";
 import { BREAK, CATCH, HEARTH, SECOND_ALTAR, CHAPTER_FIRE } from "../sim/chapter";
@@ -22,6 +23,10 @@ export class ChapterView {
   private rival = new THREE.Group();
   private glyphs = new THREE.Group();
   private rivalArrival = -12;
+  private homeArch = this.ring(HOME_WAY,2.0,"#afd9f1");
+  private reachArch = this.ring(REACH_WAY,2.0,"#f1c88b");
+  private reachAltar = this.ring(REACH_SHRINE,2.15,"#95f1d4");
+  private waystones = new THREE.Group();
   constructor(scene: THREE.Scene) {
     scene.add(this.group);
     const stone = new THREE.DodecahedronGeometry(1, 0);
@@ -85,7 +90,13 @@ export class ChapterView {
       this.rival.add(m);
     }
     this.rival.position.set(CATCH.x, terrainHeight(CATCH.x, CATCH.z) + 1.6, CATCH.z);
-    this.group.add(this.rival);
+    this.group.add(this.rival,this.waystones);
+    const pillars=new THREE.DodecahedronGeometry(1,0);
+    for(const p of [HOME_WAY,REACH_WAY,REACH_SHRINE]) for(const side of [-1,1]) {
+      const m=new THREE.Mesh(pillars,p===HOME_WAY?cairn:stony);
+      m.position.set(p.x+side*2,terrainHeight(p.x+side*2,p.z)+1.1,p.z);
+      m.scale.set(0.63,2.1,0.77);m.rotation.z=side*0.13;m.castShadow=true;this.waystones.add(m);
+    }
   }
   private ring(p: Point, r: number, color: string) {
     const m = new THREE.Mesh(new THREE.RingGeometry(r - 0.13, r, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
@@ -100,8 +111,14 @@ export class ChapterView {
     this.group.visible = !!c;
     if (!c) return;
     this.relay.visible = !c.opened;
+    const ways=c.rival==="answered";
+    this.homeArch.visible=ways;
+    this.reachArch.visible=ways;
+    this.reachAltar.visible=ways;
+    this.reachAltar.material.opacity=c.island?.shrineBuilt?0.98:0.42;
+    this.waystones.visible=ways;
     this.offering.visible = c.opened && c.rival === "waiting";
-    this.catchRing.visible = c.rival === "diverted";
+    this.catchRing.visible = c.rival === "diverted" && !c.bellFlight;
     this.answer.visible = c.rival !== "waiting";
     this.glyphs.visible = c.rival === "answered";
     this.breakRing.visible = c.opened && !c.breakBuilt;

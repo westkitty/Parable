@@ -51,6 +51,7 @@ export type Job = "woodcutter" | "hauler" | "builder" | "farmer" | "water" | "ca
 export type Resource = "wood" | "food" | "water";
 
 export type MemoryKind =
+  | "heard_aftermath"
   | "heard_dream"
   | "saw_firebreak"
   | "saw_house_warded"
@@ -320,6 +321,7 @@ export interface Golem {
   carrying: number | null; // an item id (log)
   carryWater: boolean;
   target: number | null; // site id or item id
+  taught?: { x: number; z: number };
   workDone: number; // loads moved / build work / cells doused (inspectable)
 }
 
@@ -360,6 +362,9 @@ export interface World {
 }
 
 export type WorldEvent =
+  | { type: "island_mark"; painter: number }
+  | { type: "island_shrine" }
+  | { type: "island_rival_spark"; x: number; z: number; ignited: boolean }
   | { type: "chapter_telling"; speaker: number; count: number }
   | { type: "chapter_birth" }
   | { type: "chapter_bell_move"; item: number; rival: boolean }
