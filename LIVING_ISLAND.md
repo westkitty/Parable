@@ -38,3 +38,7 @@ After the first violet fire, your first effective defense can draw one reply. Ra
 ## The Second Hearth
 
 After the bell, look for the small violet cairn just northeast of the cottage nearest the firebreak. If fire threatens that cottage, violet gathers there. You can still answer with Rain yourself. If the fire is still there after a short warning, the rival puts it out once that year. Click the cairn to inspect it. A nearby witness can remember who put out the fire, and you can read the result in the year-end account. The mark does not promise protection for the rest of the valley.
+
+## The Cottage Ember
+
+Start a fresh chapter, bring the carved stone to both bell altars and learn Rain at the second. Look back over the original field toward the near cottage. If the field fire remains alight and the route is not protected, it can send an ember toward that cottage. Violet shards above the cairn mark the moment another god notices the danger. Release Rain over the cottage-side fire to help, or leave the Hand empty and see what violet does. Click the violet cairn afterward to see whether it actually put out flames. Early prevention is valid: no ember or rescue is forced if the fire was stopped or the landing ground is protected.
