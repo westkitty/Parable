@@ -1,0 +1,46 @@
+import { test } from "@playwright/test";
+import { boot, expect, frames, hook, ritual, waitFor, wavePts } from "./helpers";
+type Point={x:number;y:number};
+test("a second real cloud answers the rival omen and saves the wheat",async({page},info)=>{
+ const errors:string[]=[];
+ page.on("pageerror",e=>errors.push(e.message));
+ await boot(page,"&chapter=1");
+ await hook(page,"stepTicks",900);
+ const saved=JSON.parse(await hook<string>(page,"exportSave"));
+ // Setup only: begin after the bell. The pointer still has to make both clouds.
+ Object.assign(saved.world.chapter,{rival:"answered",fireStarted:true});
+ saved.world.learned.push("rain");
+ saved.world.climate.enabled=false;
+ saved.world.power=100;
+ await hook(page,"importSave",JSON.stringify(saved));
+ await hook(page,"setSettlerAi",false);
+ await hook(page,"igniteAt",9,-3,2.5);
+ const rainAt=async(x:number,z:number)=>{
+  await hook(page,"setCamera",{tx:x,tz:z,yaw:0,dist:26});
+  await frames(page,3);
+  const p=await hook<Point>(page,"groundScreen",x,z);
+  await ritual(page,p.x+10,p.y+65,wavePts(p.x-100,p.y-22,208,74,5,12));
+  await waitFor(page,"window.__parable.village().heldCloud !== null",20000);
+  await page.mouse.move(p.x,p.y);
+  await frames(page,1);
+  await page.mouse.click(p.x,p.y);
+  await hook(page,"stepTicks",12);
+ };
+ await rainAt(9,-3);
+ await waitFor(page,"window.__parable.village().chapter.counter?.kind === 'dry-field'",20000);
+ await expect(page.locator(".chapter-voice")).toHaveText("It saw your rain. Look for violet over the wheat.");
+ await hook(page,"setCamera",{tx:40,tz:12,yaw:0,dist:26});
+ await frames(page,3);
+ const p=await hook<Point>(page,"groundScreen",40,12);
+ await page.mouse.click(p.x,p.y);
+ await expect(page.locator(".chapter-voice")).toContainText("The violet omen gathers over the wheat");
+ await page.screenshot({path:info.outputPath("01-violet-omen.jpg"),type:"jpeg"});
+ await rainAt(40,12);
+ await hook(page,"stepTicks",370);
+ await frames(page,3);
+ const result=await hook<{chapter:{counter:{outcome:string}}}>(page,"village");
+ expect(result.chapter.counter.outcome).toBe("blocked");
+ await expect(page.locator(".chapter-voice")).toContainText("The second strike broke against your protection.");
+ await page.screenshot({path:info.outputPath("02-the-answer-broke.jpg"),type:"jpeg"});
+ expect(errors).toEqual([]);
+});

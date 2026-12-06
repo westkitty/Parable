@@ -1,5 +1,6 @@
 import { BASKET_HALF_Y, GRANARY_RECEIVING, REACH_FREIGHT, chooseMark, crossReach, finishStudy, HOME_WAY, island, localCost, pourStudy, REACH, REACH_BASIN, REACH_SHRINE, REACH_WAY, reserveStudy, upgradeStudy, type GodMark, type HeldCharge } from "./sim/island";
 import { startChapter, BREAK, CATCH, SECOND_ALTAR, CHAPTER_FIRE } from "./sim/chapter";
+import { RIVAL_BANDS } from "./sim/rival-answer";
 import { ChapterView } from "./render/chapter";
 import * as THREE from "three";
 import { CAM_MAX_DIST, HAND_CARRY_HEIGHT, HAND_HOVER_HEIGHT, HAND_HOVER_PICK_RADIUS, MIRACLE_COST, RITUAL_ARM_MS, SIM_DT, SIM_HZ, STUDY_MURAL_S, DAY_S } from "./config";
@@ -446,6 +447,16 @@ async function boot(): Promise<void> {
 
   function interactWorld(ground: THREE.Vector3 | null): boolean {
     if (!ground) return false;
+    const counter=world.chapter?.counter;
+    if(counter && counter.outcome===null) {
+      const p=RIVAL_BANDS[counter.kind];
+      if(Math.hypot(ground.x-p.x,ground.z-p.z)<4.8){
+        chapterSays(counter.kind==="dry-field" ?
+          "It saw your rain. The violet omen gathers over the wheat. Wet this ground or shelter it." :
+          "It avoided your defense. The violet omen gathers over the food store. Wet this ground or shelter it.",p.x,p.z,8);
+        return true;
+      }
+    }
     const a=island(world);
     if (a && world.chapter?.rival==="answered") {
       const gate=a.travel==="valley"?HOME_WAY:REACH_WAY;
@@ -873,6 +884,17 @@ async function boot(): Promise<void> {
           chapterView?.onRival(time);
           chapterSays("Another presence has thrown the bell aside. The twin uprights still answer.", CATCH.x, CATCH.z, 8);
         }
+      } else if (e.type==="rival_warning") {
+        chapterSays(e.kind==="dry-field" ?
+          "It saw your rain. Look for violet over the wheat." :
+          "It turned from your defenses. Violet is gathering at the food store.",e.x,e.z,8);
+      } else if (e.type==="rival_answer") {
+        const p=RIVAL_BANDS[e.kind];
+        sparkle(p.x,p.z,3,[0.42,0.2,0.83]);
+        chapterSays(e.outcome==="blocked" ? e.guardedByHand ? "The second strike broke against your protection." : "The wet ground swallowed the second strike." :
+          e.outcome==="no-effect" ? "The violet answer found nothing it could take." :
+          e.kind==="dry-field" ? "The rival drew water out of the wheat. Rain can still help it." :
+          "The rival lit the food store. Douse it before the stores are lost.",p.x,p.z,8);
       } else if (e.type==="island_rival_spark") {
         miracles.strike(e.x,e.z);
         chapterSays(e.ignited ? "A violet spark struck the near field. The first fire is not yours." :

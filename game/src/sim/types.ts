@@ -1,5 +1,7 @@
 import type { Chapter } from "./chapter";
 
+import type { RivalKind, RivalOutcome } from "./rival-answer";
+
 export type ItemKind = "log" | "fireball" | "bellstone" | "harvest-basket";
 export type ItemState = "loose" | "held" | "carried" | "stacked" | "gone";
 
@@ -51,6 +53,8 @@ export type Job = "woodcutter" | "hauler" | "builder" | "farmer" | "water" | "ca
 export type Resource = "wood" | "food" | "water";
 
 export type MemoryKind =
+  | "saw_rival_answer"
+  | "blocked_rival"
   | "saw_reach_gift"
   | "heard_aftermath"
   | "heard_dream"
@@ -364,6 +368,8 @@ export interface World {
 }
 
 export type WorldEvent =
+  | { type:"rival_warning"; kind:RivalKind; x:number;z:number }
+  | { type:"rival_answer"; kind:RivalKind; outcome:RivalOutcome; guardedByHand:boolean }
   | { type: "island_mark"; painter: number }
   | { type: "island_shrine" }
   | { type: "island_garden" }

@@ -1,6 +1,7 @@
 import { GRANARY_RECEIVING, HOME_WAY, REACH_WAY, REACH_SHRINE, REACH_FREIGHT, VALLEY_FREIGHT } from "../sim/island";
 import * as THREE from "three";
 import { ReachGarden } from "./reach-garden";
+import { RIVAL_BANDS, RIVAL_WARNING } from "../sim/rival-answer";
 import { drawGesture } from "./glyphs";
 import { BREAK, CATCH, HEARTH, SECOND_ALTAR, CHAPTER_FIRE } from "../sim/chapter";
 import { LAYOUT, terrainHeight } from "../sim/terrain";
@@ -23,6 +24,8 @@ export class ChapterView {
   private spark = this.ring(CHAPTER_FIRE, 3.4, "#ffc27c");
   private rival = new THREE.Group();
   private glyphs = new THREE.Group();
+  private counterRing = this.ring(RIVAL_BANDS["dry-field"],4.1,"#bc7cff");
+  private counterSign = new THREE.Group();
   private rivalArrival = -12;
   private homeArch = this.ring(HOME_WAY,2.0,"#afd9f1");
   private reachArch = this.ring(REACH_WAY,2.0,"#f1c88b");
@@ -121,7 +124,18 @@ export class ChapterView {
       this.rival.add(m);
     }
     this.rival.position.set(CATCH.x, terrainHeight(CATCH.x, CATCH.z) + 1.6, CATCH.z);
-    this.group.add(this.rival,this.waystones);
+    this.group.add(this.rival,this.waystones,this.counterSign);
+    const shard=new THREE.OctahedronGeometry(0.44,0);
+    const violet=new THREE.MeshBasicMaterial({color:"#c596ff"});
+    const shadow=new THREE.MeshBasicMaterial({color:"#6a3c9e"});
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*0.4;
+      const m=new THREE.Mesh(shard,i%2?violet:shadow);
+      m.position.set(Math.cos(a)*1.5,0.36*Math.sin(i),Math.sin(a)*1.5);
+      m.scale.set(0.63,2.3,0.63);
+      m.rotation.z=0.2;
+      this.counterSign.add(m);
+    }
     const pillars=new THREE.DodecahedronGeometry(1,0);
     for(const p of [HOME_WAY,REACH_WAY,REACH_SHRINE]) for(const side of [-1,1]) {
       const m=new THREE.Mesh(pillars,p===HOME_WAY?cairn:stony);
@@ -165,6 +179,17 @@ export class ChapterView {
     this.breakRing.visible = c.opened && !c.breakBuilt;
     this.scar.visible = c.breakBuilt;
     this.spark.visible = c.fireDue >= 0 && !c.fireStarted;
+    const answer=c.counter;
+    const active=!!answer && !answer.outcome;
+    this.counterRing.visible=this.counterSign.visible=active;
+    if(answer && active){
+      const {x,z}=RIVAL_BANDS[answer.kind],y=terrainHeight(x,z);
+      const u=Math.min(1,Math.max(0,1-(answer.due-world.tick)/RIVAL_WARNING));
+      this.counterRing.position.set(x,y+0.15,z);
+      this.counterRing.material.opacity=still ? 0.9 : 0.6+0.24*Math.sin(t*2.8);
+      this.counterSign.position.set(x,y+6-u*2,z);
+      this.counterSign.rotation.y=still ? 0 : t*0.8;
+    }
     this.rival.visible = t - this.rivalArrival < 3.6;
     this.rival.rotation.y = still ? 0 : t * 1.8;
     for (const m of [this.relay, this.offering, this.answer, this.breakRing, this.spark]) m.material.opacity = still ? 0.82 : 0.66 + Math.sin(t * 1.8) * 0.16;

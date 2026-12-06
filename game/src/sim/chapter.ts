@@ -1,3 +1,4 @@
+import { recordRivalChoice, stepRivalAnswer, type RivalAnswer, type RivalChoice } from "./rival-answer";
 import type { IslandProgress } from "./island";
 import { SIM_DT, SIM_HZ } from "../config";
 import type { PathFn } from "../nav/grid";
@@ -27,6 +28,9 @@ export interface Chapter {
   fireStarted: boolean;
   breakBuilt: boolean;
   firstAid: string | null;
+  counterChoice?: RivalChoice;
+  counterOrigin?: {x:number;z:number};
+  counter?: RivalAnswer;
 }
 
 export function startChapter(world: World): void {
@@ -167,11 +171,13 @@ export function stepChapterValley(world: World): void {
       world.houses.some(h => h.state === "standing" && Math.hypot(h.x - s.x, h.z - s.z) < s.r - 2));
     if (threat) chapterAid(world, "sanctuary", threat.x, threat.z, "you sheltered a house beside the fire");
   }
+  stepRivalAnswer(world);
 }
 
 export function chapterAid(world: World, kind: "rain" | "firebreak" | "sanctuary", x: number, z: number, reason: string): void {
   const c = world.chapter;
   if (!c?.opened) return;
+  recordRivalChoice(world,kind,x,z);
   const nearby = witnesses(world, x, z, 19);
   const memory = kind === "rain" ? "saw_rain_quench" : kind === "firebreak" ? "saw_firebreak" : "saw_house_warded";
   const fresh = nearby.filter(s => !s.memories.some(m => m.kind === memory));

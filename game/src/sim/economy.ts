@@ -224,6 +224,10 @@ export function computeOutcome(world: World, survivedYear: boolean): Outcome {
     `Belief in you: ${belief} — ${belief >= 55 ? "they sing your name" : belief >= 30 ? "they pray, mostly" : "they doubt you"}.`,
     `Miracles worked: ${world.miraclesCast}. Learned: ${world.learned.join(", ")}.`,
   ];
+  const counter=world.chapter?.counter;
+  if (counter?.outcome==="blocked") lines.push(counter.guardedByHand ? "The Hand stopped the rival's second strike." : "Wet ground absorbed the rival's second strike.");
+  if (counter?.outcome==="struck") lines.push(counter.kind==="dry-field" ?
+    "The violet presence dried the wheat field." : "The violet presence set fire to the granary.");
   const rebuilt = world.chapter ? world.sites.filter(s=>s.kind==="rebuild" && s.done).length : 0;
   if (rebuilt) lines.push(`Villagers rebuilt ${rebuilt} ${rebuilt===1 ? "home" : "homes"} after the fire.`);
   if (world.chapter?.island?.harvest?.receivedAt != null) lines.push("A Far Reach harvest brought six meals to the granary.");
