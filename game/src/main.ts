@@ -1214,7 +1214,8 @@ async function boot(): Promise<void> {
     currentBubbleDetail = bubbleDetail;
     // The hand glows warmer with more prayer power (village only).
     hand.setPower(village ? world.power / 100 : 1);
-    if (templeMode === "chamber" || templeMode === "fading-in") chamber.setState({ learned: world.learned, power: village ? world.power : 100, records: loadRecordsCached(), symbol:island(world)?.symbol, calmCamera:island(world)?.calmCamera, ritualStudy:island(world)?.ritualStudy });
+    const templePledge = world.chapter?.templePledge;
+    if (templeMode === "chamber" || templeMode === "fading-in") chamber.setState({ pledge: templePledge?.pledgedAt != null ? templePledge.side : undefined, learned: world.learned, power: village ? world.power : 100, records: loadRecordsCached(), symbol:island(world)?.symbol, calmCamera:island(world)?.calmCamera, ritualStudy:island(world)?.ritualStudy });
     // The year's end: a card with what happened, saved to the temple records.
     if (world.outcome?.ended && !endShown) {
       endShown = true;

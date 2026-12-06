@@ -29,6 +29,7 @@ export interface TempleState {
   ritualStudy?: boolean;
   power: number; // 0..100
   records: TempleRecord[];
+  pledge?: "hand" | "violet";
 }
 
 export class TempleChamber {
@@ -270,11 +271,11 @@ export class TempleChamber {
   setState(st: TempleState): void {
     this.power = st.power;
     this.current = st;
-    const key = `${st.learned.join()}|${st.records.length}`;
+    const key = `${st.learned.join()}|${st.records.length}|${st.pledge??""}`;
     if (key === this.stateKey) return;
     this.stateKey = key;
     for (const [name, m] of this.plaques) m.emissiveIntensity = st.learned.includes(name) ? 1.6 : 0;
-    this.drawRecords(st.records);
+    this.drawRecords(st.records,st.pledge);
   }
 
   learnedLit(name: string): boolean {
@@ -285,7 +286,7 @@ export class TempleChamber {
     this.recordsOpen = !this.recordsOpen;
   }
 
-  private drawRecords(records: TempleRecord[]): void {
+  private drawRecords(records: TempleRecord[], pledge?: TempleState["pledge"]): void {
     const g = this.recordsCanvas.getContext("2d")!;
     g.fillStyle = "#cdbd9c";
     g.fillRect(0, 0, 512, 640);
@@ -349,6 +350,23 @@ export class TempleChamber {
       g.font = "bold 22px Georgia, serif";
       g.fillText(String(r.belief), 462, y + 22);
     });
+    if (pledge) {
+      // Same silhouettes as the pennant, carved in the bottom register of the records wall.
+      const y=602;
+      g.strokeStyle="#4a3a2a";
+      g.lineWidth=4;
+      g.beginPath();
+      g.moveTo(124,y); g.lineTo(219,y);
+      g.moveTo(293,y); g.lineTo(388,y);
+      g.stroke();
+      g.beginPath();
+      if (pledge==="hand") g.arc(256,y,14,0,2*Math.PI);
+      else {
+        g.moveTo(256,y-16); g.lineTo(268,y); g.lineTo(256,y+16); g.lineTo(244,y);
+        g.closePath();
+      }
+      g.stroke();
+    }
     this.recordsTex.needsUpdate = true;
   }
 
