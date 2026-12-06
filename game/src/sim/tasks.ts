@@ -1,3 +1,4 @@
+import { PLEDGE_STONE, pledgeFooting } from "./temple-pledge";
 import { HEARTH_VISIT_DELAY, RIVAL_CAIRN, THANKS_STONES, hearthWitnessOf, pendingStoneVisit } from "./hearth-witness";
 import { island, paintChosenMark } from "./island";
 // Village life: needs, jobs and emergencies. Every job is real work in the world: walk to the
@@ -267,6 +268,11 @@ const secs = (world: World, s: Settler, base: number, skill = 1) => (base * SIM_
 /** States the village task engine owns. Returns true when it handled the tick. */
 export function villageWorkTick(world: World, s: Settler, findPath: PathFn): boolean {
   const t = s.task;
+  if (t?.kind === "temple_pledge" &&
+      (!pledgeFooting(world,s) || s.hunger > 0.6 || s.energy < 0.28 || s.injury >= LAID_UP_AT || pathBurns(world,s.path))) {
+    finish(world,s);
+    return true;
+  }
   switch (s.state) {
     case "walking":
     case "hauling": {
@@ -390,6 +396,12 @@ function arrive(world: World, s: Settler, findPath: PathFn): void {
       face(s, p.x, p.z);
       t.ticks = secs(world, s, TEND_S, s.skill.carer);
       return setState(world, s, "tending");
+    }
+    case "temple_pledge": {
+      if (!pledgeFooting(world,s) || Math.hypot(s.x-t.tx,s.z-t.tz)>1.9) return finish(world,s);
+      face(s,PLEDGE_STONE.x,PLEDGE_STONE.z);
+      t.ticks=90*SIM_HZ;
+      return setState(world,s,"praying");
     }
     case "inspect_stone": {
       if (!pendingStoneVisit(world,s) || Math.hypot(s.x-t.tx,s.z-t.tz)>2.1 || nearestBurning(world.fire,t.tx,t.tz,5)) return finish(world,s);
@@ -770,6 +782,12 @@ export function villageIdle(world: World, s: Settler, findPath: PathFn): void {
       const path=findPath(s.x,s.z,p.x,p.z);
       if (path && !pathBurns(world,path) && beginTask(world,s,{kind:"inspect_stone",phase:0,tx:p.x,tz:p.z,ref:p.ref,ticks:0},()=>path)) return;
     }
+  }
+  const footing = pledgeFooting(world,s);
+  if (footing && s.hunger <= 0.6 && s.energy >= 0.28) {
+    const path = findPath(s.x,s.z,footing.x,footing.z);
+    if (path && !pathBurns(world,path) &&
+        beginTask(world,s,{kind:"temple_pledge",phase:0,tx:footing.x,tz:footing.z,ref:0,ticks:0},()=>path)) return;
   }
   if (prayTask(world, s, findPath)) return;
   const fallbacks: Record<Settler["job"], ((w: World, s: Settler, f: PathFn) => boolean)[]> = {

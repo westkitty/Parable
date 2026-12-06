@@ -1,3 +1,4 @@
+import type { TemplePledge } from "./temple-pledge";
 import type { HearthWitness } from "./hearth-witness";
 import { recordRivalChoice, stepRivalAnswer, type RivalAnswer, type RivalChoice } from "./rival-answer";
 import { RIVAL_HOME, stepRivalHearth, type RivalHearth } from "./rival-hearth";
@@ -40,6 +41,7 @@ export interface Chapter {
   counter?: RivalAnswer;
   rivalHearth?: RivalHearth;
   hearthWitness?: HearthWitness;
+  templePledge?: TemplePledge;
 }
 
 export function startChapter(world: World): void {

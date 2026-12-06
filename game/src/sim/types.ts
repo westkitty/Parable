@@ -127,6 +127,7 @@ export interface Task {
     | "rest"
     | "tend"
     | "inspect_stone"
+    | "temple_pledge"
     | "hearth_visit"
     | "pray"
     | "paint"
@@ -372,6 +373,8 @@ export interface World {
 }
 
 export type WorldEvent =
+  | { type:"temple_pledge_called" }
+  | { type:"temple_pledged"; side:"hand" | "violet" }
   | { type:"chapter_hearth_ember" }
   | { type:"rival_hearth_warning" }
   | { type:"rival_hearth_saved"; cells:number }

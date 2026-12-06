@@ -1,3 +1,4 @@
+import { stepTemplePledge } from "./temple-pledge";
 import { stepHearthStory } from "./hearth-witness";
 import { buildReachShrine, relayAftermath, stepReachGarden, stepReachHarvest } from "./island";
 import { chapterShrine, stepChapterValley, stepOpening } from "./chapter";
@@ -31,7 +32,7 @@ export function stepWorld(world: World, findPath: PathFn, opts: { settlers?: boo
   else checkShrine(world);
   const gathering = opts.settlers !== false ? stepOpening(world, findPath) : new Set<number>();
   if (opts.settlers !== false) for (const s of world.settlers) if (!gathering.has(s.id)) stepSettler(world, s, findPath);
-  if (world.chapter && opts.settlers !== false) stepHearthStory(world);
+  if (world.chapter && opts.settlers !== false) { stepHearthStory(world); stepTemplePledge(world); }
   // Carried items ride on the settler's shoulder.
   for (const s of world.settlers) {
     if (s.carrying == null) continue;
