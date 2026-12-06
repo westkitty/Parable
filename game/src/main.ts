@@ -21,7 +21,7 @@ import { buildEnvironment, followSun, updateHaze, type Water } from "./render/en
 import { Particles } from "./render/particles";
 import { TerrainView } from "./render/terrain";
 import { Vegetation, windUniform } from "./render/vegetation";
-import { burningCount, createFireGrid, igniteAt, scorchedCount } from "./sim/fire";
+import { burningCount, createFireGrid, igniteAt, nearestBurning, scorchedCount } from "./sim/fire";
 import { computeOutcome } from "./sim/economy";
 import { dropGolem, grabGolem, teachHaul, wakeGolem } from "./sim/golems";
 import { castBeacon, castFertility, castHeal, castLightning, castStone, castWind } from "./sim/miracles";
@@ -494,6 +494,19 @@ async function boot(): Promise<void> {
         return true;
       }
     }
+    if (world.chapter?.opened) {
+      const repair = [...world.sites].reverse().find(s=>s.kind==="rebuild" &&
+        Math.hypot(ground.x-s.x,ground.z-(s.z+3.45))<2.3);
+      if (repair) {
+        const left = repair.need-repair.have;
+        const line = repair.done ? "This roof was rebuilt after the fire." :
+          nearestBurning(world.fire,repair.x,repair.z,5) ? "Fire still has this ground. Put it out before anyone rebuilds." :
+          left > 0 ? `Set down ${left} more ${left===1 ? "log" : "logs"} at the roof stones. The villagers will build.` :
+          "All the timber is here. A villager still needs to put up the roof.";
+        chapterSays(line,repair.x,repair.z+3.45,7);
+        return true;
+      }
+    }
     if (a && !held) {
       const g=world.golems.find(g=>g.awake && Math.hypot(g.x-ground.x,g.z-ground.z)<2.8);
       if (g) {
@@ -834,8 +847,16 @@ async function boot(): Promise<void> {
         note(`lightning at ${e.x.toFixed(0)},${e.z.toFixed(0)}`);
       } else if (e.type === "felled") note(`${nameOf(e.settler)} felled a tree`);
       else if (e.type === "delivered") note(`${nameOf(e.settler)} delivered ${e.res} to ${e.to}`);
-      else if (e.type === "site_done") note(`house ${e.house} finished`);
-      else if (e.type === "house_burned") note(`house ${e.house} burned`);
+      else if (e.type === "site_done") {
+        note(`house ${e.house} finished`);
+        const site = world.sites.find(s=>s.id===e.site);
+        if (world.chapter && site?.kind==="rebuild") chapterSays("The villagers put the roof back on.",site.x,site.z+3.45,7);
+      }
+      else if (e.type === "house_burned") {
+        note(`house ${e.house} burned`);
+        const house=world.houses.find(h=>h.id===e.house);
+        if (world.chapter && house) chapterSays("The roof is gone. Lay timber by the two stones to help rebuild it.",house.x,house.z+3.45,7);
+      }
       else if (e.type === "harvest") note(`harvest +${e.food}`);
       else if (e.type === "died") note(`${nameOf(e.settler)} died (${e.cause})`);
       else if (e.type === "learned") note(`learned ${e.miracle}`);

@@ -1,0 +1,15 @@
+# Parable: design readback after The First Harvest
+
+**Baseline reviewed:** original Parable's November-derived browser edition, commit `6dccb9f` (not Parable Pro and not the Godot spike). **Design authority:** [July project design](https://github.com/westkitty/Parable/blob/6dccb9f/docs/PARABLE_PROJECT_DESIGN_AND_PLAN_2026-07-02.md) and the later [Godhood Contract](https://github.com/westkitty/Parable/blob/36707ec/docs/PARABLE_GODHOOD_CONTRACT_2026-09-17.md) / [held Fire and Water handoff](https://github.com/westkitty/Parable/blob/36707ec/docs/PARABLE_POST_PASS_FIRE_WATER_HANDOFF_2026-09-17.md). The newer interaction contract controls where the documents disagree.
+
+| Goal | First Harvest baseline | What's still missing |
+| --- | --- | --- |
+| Be the Hand, not an RTS commander | Lift, place, throw, inscribe your mark, and move freely without a persistent HUD. The bell and harvest are actual objects. | A cold mouse/trackpad playthrough on the Mac is still the gate for precision, readable grip and unaided discovery. |
+| Act on a living settlement | People haul, build, pray, feed themselves and have individual memories. Harvest food goes into the real store. Drought, smoke and hunger have consequences. | Recovery was less readable than damage. A fully stocked site could get stuck because the builder only looked for sites still short of wood. A separate divine fire could also falsely blame the Hand for the fire a chapter villager saw. |
+| Find and learn miracles, not buy spells | Bell, shrine and contextual glyphs work. The opt-in Fire/Water study reserves worship and supports holding, cancellation and Fire upgrade. | The new casting grammar is not the production default; final glyph authority and the broader tier system aren't settled. |
+| Be opposed by another god | The violet presence diverts the bell and starts one actual fire. Rain, shelter and a firebreak work differently. | The interruption is authored and brief. There is no sustained rival that visibly answers how the player governs, or competing settlement. |
+| Make an island worth living in | The same saved valley survives a there-and-back trip, and the Far Reach affects the village economy. | This is one small valley, not an island campaign. Visual polish, natural wayfinding, physical device evidence and broader replay balance are still open. |
+
+**Checkpoint: Ash & Timber.** Test the god-game loop where it matters most: a real fire ruins a home, the player places material, a villager finishes the work, and the repaired roof and the memory of loss coexist. A material donation isn't a magic reset. This is closer to the goal than adding another destination right now. Separate weather and Hand fire in the village witness routine. Keep the classic route, save format and ritual choices intact.
+
+**After this:** play the bell, a fire response, and a repair without developer shortcuts on the Mac. Then tackle one local rival response that reacts to what the player did, before expanding to a second settlement. Decide the production Fire/Water glyphs with the newer contract in view; don't canonize the provisional binds by accident.

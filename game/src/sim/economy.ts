@@ -14,7 +14,7 @@ import {
   WET_S,
 } from "../config";
 import { decayBelief, shiftBelief, villageBelief, witnesses } from "./belief";
-import { extinguish, fireCellCenter, fireCellIndex, houseCells, igniteAt } from "./fire";
+import { extinguish, fireCellCenter, fireCellIndex, houseCells, igniteAt, nearestBurning } from "./fire";
 import { placeName, remember } from "./settler";
 import { LAYOUT } from "./terrain";
 import type { Outcome, World } from "./types";
@@ -110,7 +110,7 @@ function cropsTick(world: World): void {
 
 function sitesTick(world: World): void {
   for (const site of world.sites) {
-    if (site.done) continue;
+    if (site.done || (world.chapter && site.kind==="rebuild" && nearestBurning(world.fire,site.x,site.z,5))) continue;
     // Logs the god lays on the site are used directly.
     for (const it of world.items) {
       if (it.kind !== "log" || it.state !== "loose" || it.restTicks < 5 || site.have >= site.need) continue;
@@ -132,8 +132,12 @@ function sitesTick(world: World): void {
       for (const idx of houseCells(site.x, site.z)) {
         world.fire.fuel[idx] = 0.7;
         world.fire.scorched[idx] = 0;
+        if (world.chapter) world.fire.cause[idx] = 0; // the new roof has no old claim on it
       }
-      for (const s of world.settlers) if (s.alive) remember(world, s, "built_house", placeName(site.x, site.z), false, "proud");
+      const witnessesToWork = world.chapter ? witnesses(world,site.x,site.z,18) : world.settlers;
+      for (const s of witnessesToWork) {
+        if (s.alive) remember(world, s, site.kind==="rebuild" && world.chapter ? "saw_rebuild" : "built_house", placeName(site.x, site.z), false, "proud");
+      }
       // The homeless move in first.
       for (const s of world.settlers) if (s.alive && (world.houses[s.home]?.state ?? "ruin") !== "standing") s.home = site.house;
       world.events.push({ type: "site_done", site: site.id, house: site.house });
@@ -160,7 +164,7 @@ function housesTick(world: World): void {
       const lost = cells.filter((idx) => f.scorched[idx]).length >= cells.length / 2;
       h.state = lost ? "ruin" : "standing";
       if (lost) {
-        const byGod = cells.some((idx) => f.cause[idx] === 1);
+        const byGod = cells.some((idx) => f.cause[idx] === 1 && (!world.chapter || !!f.scorched[idx]));
         world.events.push({ type: "house_burned", house: h.id });
         for (const s of world.settlers) {
           if (!s.alive || s.home !== h.id) continue;
@@ -220,6 +224,8 @@ export function computeOutcome(world: World, survivedYear: boolean): Outcome {
     `Belief in you: ${belief} — ${belief >= 55 ? "they sing your name" : belief >= 30 ? "they pray, mostly" : "they doubt you"}.`,
     `Miracles worked: ${world.miraclesCast}. Learned: ${world.learned.join(", ")}.`,
   ];
+  const rebuilt = world.chapter ? world.sites.filter(s=>s.kind==="rebuild" && s.done).length : 0;
+  if (rebuilt) lines.push(`Villagers rebuilt ${rebuilt} ${rebuilt===1 ? "home" : "homes"} after the fire.`);
   if (world.chapter?.island?.harvest?.receivedAt != null) lines.push("A Far Reach harvest brought six meals to the granary.");
   const fallen = world.settlers.filter((s) => !s.alive);
   if (fallen.length) lines.push(`Remembered: ${fallen.map((s) => `${s.name}, ${s.causeOfDeath ?? "lost"}`).join("; ")}.`);

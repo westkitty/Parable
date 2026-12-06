@@ -71,6 +71,7 @@ export type MemoryKind =
   | "friend_died"
   | "rain_came"
   | "sheltered"
+  | "saw_rebuild"
   | "built_house"
   | "went_hungry"
   | "was_tended";

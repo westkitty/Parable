@@ -26,3 +26,7 @@ This is an extension of the existing Far Reach, not a second island or a change 
 ## The First Harvest
 
 When both beds bloom, pick up the golden basket from the head of the garden. Set it down on the amber freight stones beside the return waystone. Let it settle, then cross by clicking between the tall amber pillars. The same basket comes out beside the blue waystone. Carry it to the marked receiving stones next to the village's granary cart. Six meals go into the actual food store. Nearby villagers remember the delivery; the year's closing account records it. If the basket goes into deep water or off the map, look where that leg began. The shipment is once per year and is preserved in the existing save.
+
+## Ash & Timber
+
+When a home burns down, two pale stones appear on its approach. Click between them to inspect the work. Let the fire die or put it out, set timber at the stones, and watch a villager finish the roof. A full delivery supplies materials; it does not skip the builder. The year's closing account counts repairs without erasing the loss. A villager looking at a weather fire no longer blames you merely because you cast Fire somewhere else. [Design assessment](DESIGN_READBACK.md)

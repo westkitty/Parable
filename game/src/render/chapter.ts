@@ -33,6 +33,21 @@ export class ChapterView {
   private receiving=this.ring(GRANARY_RECEIVING,1.57,"#f5cb85");
   private freightSlates=new THREE.Group();
   private waystones = new THREE.Group();
+  private repairStones=[...LAYOUT.houses,LAYOUT.site].map(p=>{
+    const group=new THREE.Group(), rock=new THREE.DodecahedronGeometry(0.63,0);
+    const z=p.z+3.45;
+    for (const offset of [-1,1]) {
+      const m=new THREE.Mesh(rock,cairn);
+      m.position.set(p.x+offset,terrainHeight(p.x+offset,z)+0.31,z);
+      m.scale.set(0.65,0.72,0.9);
+      group.add(m);
+    }
+    const ring=this.ring({x:p.x,z},1.34,"#ffd5a0");
+    group.add(ring);
+    group.visible=false;
+    this.group.add(group);
+    return {group,ring};
+  });
   constructor(scene: THREE.Scene) {
     scene.add(this.group);
     this.group.add(this.garden.group,this.freightSlates);
@@ -133,6 +148,11 @@ export class ChapterView {
     this.reachAltar.visible=ways;
     this.reachAltar.material.opacity=c.island?.shrineBuilt?0.98:0.42;
     this.waystones.visible=ways;
+    for(const [id,stones] of this.repairStones.entries()){
+      const h=world.houses.find(h=>h.id===id);
+      stones.group.visible=h?.state!=="burning" && world.sites.some(s=>s.house===id && s.kind==="rebuild");
+      stones.ring.visible=h?.state==="ruin";
+    }
     this.freightSlates.visible=!!c.island?.harvest;
     this.freight.visible=!!c.island?.harvest && !c.island.harvest.valley;
     this.homeFreight.visible=c.island?.harvest?.valley===true && c.island.harvest.receivedAt===null;

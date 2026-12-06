@@ -85,6 +85,7 @@ function reasonText(world: World, m: Memory): string {
       return `your rain fell on ${m.place}`;
     case "sheltered":
       return "your sanctuary kept me safe";
+    case "saw_rebuild": return "I saw the roof go back on after the fire.";
     case "built_house":
       return "we raised a new house";
     case "went_hungry":

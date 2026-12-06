@@ -154,7 +154,8 @@ export function villageFireResponse(world: World, s: Settler, findPath: PathFn):
   if ((world.tick + s.id) % 4 !== 0) return false;
   const fire = nearestBurning(world.fire, s.x, s.z, 34);
   if (!fire) return false;
-  const byGod = world.tick <= world.godFireUntil || world.fire.cause[fire.idx] === 1;
+  // Chapter witnesses blame the source of the fire they actually see, not another nearby cast.
+  const byGod = world.fire.cause[fire.idx] === 1 || (!world.chapter && world.tick <= world.godFireUntil);
   const seen = lineOfSight(s.x, s.z, fire.x, fire.z);
   if (seen && !s.memories.some((m) => m.kind === "saw_fire" && world.tick - m.tick < 40 * SIM_HZ)) {
     remember(world, s, "saw_fire", placeName(fire.x, fire.z), byGod, "scared");
@@ -339,6 +340,10 @@ function arrive(world: World, s: Settler, findPath: PathFn): void {
       return setState(world, s, "chopping");
     }
     case "build":
+      if (t.phase > 0) {
+        const site=siteOf(world,t.ref);
+        if (!site || site.done || (world.chapter && site.kind==="rebuild" && fireAtRebuild(world,site))) return finish(world,s);
+      }
       if (t.phase === 0) {
         t.ticks = secs(world, s, FETCH_S);
         face(s, world.woodpile.x, world.woodpile.z);
@@ -435,20 +440,20 @@ function complete(world: World, s: Settler, findPath: PathFn): void {
     case "build": {
       const site = siteOf(world, t.ref);
       if (t.phase === 0) {
-        if (!site || site.done || world.woodpile.count <= 0) return finish(world, s);
+        if (!site || site.done || (world.chapter && site.have >= site.need) || world.woodpile.count <= 0) return finish(world, s);
         world.woodpile.count -= 1;
         s.carryRes = "wood";
         leg(world, s, site.x + Math.sin(s.id) * 5, site.z + Math.cos(s.id) * 5, findPath);
         return;
       }
-      if (site && !site.done) {
-        if (s.carryRes === "wood") {
+      if (site && !site.done && (!world.chapter || site.kind!=="rebuild" || !fireAtRebuild(world,site))) {
+        if (s.carryRes === "wood" && (!world.chapter || site.have < site.need)) {
           site.have = Math.min(site.need, site.have + 1);
           world.events.push({ type: "delivered", settler: s.id, res: "wood", to: "site" });
+          s.carryRes = null; // consumed; finish returns any timber made surplus by a Hand delivery
         }
         site.work = Math.min(1, site.have / site.need);
       }
-      s.carryRes = null;
       return finish(world, s);
     }
     case "farm": {
@@ -598,8 +603,28 @@ function chopTask(world: World, s: Settler, findPath: PathFn): boolean {
   return beginTask(world, s, { kind: "chop", phase: 0, tx: t.x - ((t.x - s.x) / d) * 1.3, tz: t.z - ((t.z - s.z) / d) * 1.3, ref: i, ticks: 0 }, findPath);
 }
 
+function fireAtRebuild(world: World, site: {x:number;z:number}): boolean {
+  return !!nearestBurning(world.fire,site.x,site.z,5);
+}
+
+function finishStockedSite(world: World, s: Settler, findPath: PathFn): boolean {
+  // Timber placed by the Hand doesn't build itself. Prefer urgent roof work to an extension.
+  for (const kind of ["rebuild","house"] as const) {
+    for (const site of world.sites) {
+      if (site.kind!==kind || site.done || site.work >= 1 || site.have < site.need || fireAtRebuild(world,site) ||
+          world.settlers.some(o=>o.task?.kind==="build" && o.task.ref===site.id)) continue;
+      for (let i=0;i<8;i++) {
+        const angle=(i+(s.id%8))*Math.PI/4;
+        if(beginTask(world,s,{kind:"build",phase:1,ref:site.id,ticks:0,tx:site.x+Math.cos(angle)*5.5,tz:site.z+Math.sin(angle)*5.5},findPath)) return true;
+      }
+    }
+  }
+  return false;
+}
+
 function buildTask(world: World, s: Settler, findPath: PathFn): boolean {
-  const site = world.sites.find((q) => !q.done && q.have < q.need);
+  const site = world.sites.find((q) => !q.done && q.have < q.need &&
+    (!world.chapter || q.kind!=="rebuild" || !fireAtRebuild(world,q)));
   if (!site || world.woodpile.count <= 0) return false;
   const carrying = world.settlers.filter((o) => o.task?.kind === "build" && o.task.ref === site.id).length;
   if (site.have + carrying >= site.need) return false;
@@ -693,6 +718,7 @@ export function villageIdle(world: World, s: Settler, findPath: PathFn): void {
     const [hx, hz] = homeDoor(world, s);
     if (beginTask(world, s, { kind: "rest", phase: 0, tx: hx, tz: hz, ref: 0, ticks: 0 }, findPath)) return;
   }
+  if (world.chapter && (s.job==="builder" || s.job==="hauler") && finishStockedSite(world,s,findPath)) return;
   const a = island(world);
   if (a?.symbol && a.painted !== a.symbol && (a.painter === s.id || world.tick - a.chosenAt > 20 * SIM_HZ) &&
       !world.settlers.some(p => p.task?.kind === "pray" && p.task.phase === 2)) {
