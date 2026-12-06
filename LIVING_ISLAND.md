@@ -56,3 +56,11 @@ Watch the witness finish their first walk. If they gave thanks to violet, let th
 When the witness has completed the second walk, look for a pale stone at the painted wall and a lavender stone beside the violet cairn. Click either to read the named result. Later the witness can tell a nearby neighbour face to face. Hover over the neighbour to distinguish the story they heard from the deeds they themselves saw.
 
 A listener who hears that story can visit the nearest safe stone. Their inspect bubble afterward says that they saw the stone, not the rescue.
+
+## The Temple Pledge
+
+After the two thank-you visits, give the witness time to tell a neighbour and the neighbour time to go and see a stone. Then look for the dark pennant just west of the temple, uphill from the blue waystone. Left-click its stone to read who is coming. Follow both people: they must spend a few safe moments together at the temple before the mark appears. If they are needed elsewhere or there's a fire, the pledge has to wait.
+
+The gold ring marks a pledge to the Hand; the violet diamond marks a pledge to the rival. Read the stone again to see who pledged and who only bore witness. On later prayer walks the person who pledged uses the temple or the violet cairn rather than the painted wall. A prayer at the cairn doesn't pay the Hand. The listener's own worship remains their business.
+
+The same ring or diamond is carved at the foot of the ledger inside the temple.

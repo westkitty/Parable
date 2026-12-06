@@ -57,3 +57,9 @@ After both visits the villager leaves two small readable tokens, so the choice c
 ## Seeing for Themselves
 
 The neighbour doesn't merely receive new dialogue. When safe and free, they walk to a reachable thank-you stone and inspect it. They can now say what they saw (the stone) and what they did not (the rescue). Nothing changes village faith or generates prayer power. This gives the story a second visible effect while keeping a villager's knowledge tied to where they have actually been. A later temple milestone can ask what would make this action consequential enough for the entire village, without inventing that approval here.
+
+## The Temple Pledge
+
+The existing chapter already does several things in the spirit of <i>Black &amp; White</i>: the Hand handles real objects, settlers see and remember particular deeds, and another god can earn gratitude. The gap was that none of that visibly redirected worship. The first proof is deliberately small. Two people walk to the western temple forecourt. The firsthand witness pledges; the listener attests that the pledge happened without claiming to have seen the original deeds. A ring or diamond appears over the temple stone, and the pledged person's future daily prayer takes a different route. There is no global conversion score, miracle-power award for agreeing, or control over the entire village.
+
+This is one local temple story, not a finished god-war system. Multiple villages and contested temple ownership, actual creature learning, and natural mouse/trackpad acceptance remain open.
