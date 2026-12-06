@@ -25,7 +25,7 @@ type Deed = "rescue" | "harvest";
 export type HearthWitness = {
   actor: Actor; settler: number; seenAt: number; visitedAt: number | null;
   revised?: { from: Actor; firstSeenAt: number; firstVisitAt: number; deed: Deed };
-  telling?: { listener: number; at: number };
+  telling?: { listener: number; at: number; inspected?: { site: Actor; at: number } };
 };
 
 function canSee(s: Settler, x: number, z: number): boolean {
@@ -81,4 +81,10 @@ export function stepHearthStory(world: World): void {
   if (!q) return;
   w.telling={listener:q.id,at:world.tick};
   remember(world,q,"heard_second_walk","the village",false,"calm",s.id);
+}
+
+export function pendingStoneVisit(world: World, s: Settler) {
+  const telling=world.chapter?.hearthWitness?.telling;
+  return telling?.listener===s.id && !telling.inspected && pairedThanks(world) &&
+    world.tick>=telling.at+6*SIM_HZ ? telling : undefined;
 }

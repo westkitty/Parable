@@ -126,6 +126,7 @@ export interface Task {
     | "eat"
     | "rest"
     | "tend"
+    | "inspect_stone"
     | "hearth_visit"
     | "pray"
     | "paint"

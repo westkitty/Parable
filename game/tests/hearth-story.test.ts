@@ -1,3 +1,5 @@
+import { buildWalkable, makePathFinder } from "../src/nav/grid";
+import { stepSettler } from "../src/sim/settler";
 import { expect,it } from "vitest";
 import { startChapter } from "../src/sim/chapter";
 import { igniteAt } from "../src/sim/fire";
@@ -50,4 +52,21 @@ it("paired thanks marks only two completed walks and survives a reload",()=>{
   h.visitedAt=801;
   const r=deserialize(serialize(w,{tx:0,tz:0,yaw:0,dist:20})).world;
   expect(pairedThanks(r)).toBe(w.settlers[0].name);
+});
+
+it("the listener walks to a real marker but inspection doesn't grant belief or worship",()=>{
+  const w=setup(),q=w.settlers[1],b=JSON.stringify(q.belief),p=w.power;
+  stepHearthStory(w);
+  w.tick+=7*20;
+  const path=makePathFinder(buildWalkable());
+  for(let i=0;i<400 && !w.chapter!.hearthWitness!.telling!.inspected;i++){
+    w.tick++;
+    stepSettler(w,q,path);
+  }
+  expect(w.chapter!.hearthWitness!.telling!.inspected?.site).toBe("violet");
+  expect(Math.hypot(q.x-20.3,q.z-9)).toBeLessThan(1.8);
+  expect(describeDetail(w,q)).toContain("I saw the thank-you stone, not the rescue");
+  expect(JSON.stringify(q.belief)).toBe(b);
+  expect(w.power).toBe(p);
+  expect(q.task).toBeNull();
 });

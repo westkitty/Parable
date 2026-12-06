@@ -54,3 +54,5 @@ Watch the witness finish their first walk. If they gave thanks to violet, let th
 ## Word Around the Village / Two Stones
 
 When the witness has completed the second walk, look for a pale stone at the painted wall and a lavender stone beside the violet cairn. Click either to read the named result. Later the witness can tell a nearby neighbour face to face. Hover over the neighbour to distinguish the story they heard from the deeds they themselves saw.
+
+A listener who hears that story can visit the nearest safe stone. Their inspect bubble afterward says that they saw the stone, not the rescue.

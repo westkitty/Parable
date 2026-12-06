@@ -53,3 +53,7 @@ Belief should travel through people, not a global meter. A villager who complete
 ## Two Stones
 
 After both visits the villager leaves two small readable tokens, so the choice can still be seen without catching the walk or reading a status panel. The wall and the cairn tell the same named story. They prove a person can be grateful to both gods while the village's formal allegiance stays undecided. The next larger step is a temple ceremony with a genuine collective consequence, not adding a village-wide score to this small encounter.
+
+## Seeing for Themselves
+
+The neighbour doesn't merely receive new dialogue. When safe and free, they walk to a reachable thank-you stone and inspect it. They can now say what they saw (the stone) and what they did not (the rescue). Nothing changes village faith or generates prayer power. This gives the story a second visible effect while keeping a villager's knowledge tied to where they have actually been. A later temple milestone can ask what would make this action consequential enough for the entire village, without inventing that approval here.

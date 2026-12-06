@@ -174,7 +174,8 @@ export function describeDetail(world: World, s: Settler): string {
       `Remembers who saved the cottage. Gave thanks at ${place}.`) : "";
   const told = world.chapter?.hearthWitness;
   const report = told?.telling?.listener===s.id ?
-    `Heard ${getSettler(world,told.settler)?.name ?? "a neighbour"}'s story. Did not witness both deeds.` : "";
+    (told.telling.inspected ? "I saw the thank-you stone, not the rescue." :
+      `Heard ${getSettler(world,told.settler)?.name ?? "a neighbour"}'s story. Did not witness both deeds.`) : "";
   const fam = s.relationships.filter((r) => r.kind === "family").map((r) => getSettler(world, r.id)?.name).filter(Boolean);
   return [parts.join(", "), belief, thanks, revised, report, fam.length ? `lives with ${fam.join(" and ")}` : ""].filter(Boolean).join(" · ");
 }

@@ -1,4 +1,4 @@
-import { HEARTH_VISIT_DELAY, RIVAL_CAIRN, hearthWitnessOf } from "./hearth-witness";
+import { HEARTH_VISIT_DELAY, RIVAL_CAIRN, THANKS_STONES, hearthWitnessOf, pendingStoneVisit } from "./hearth-witness";
 import { island, paintChosenMark } from "./island";
 // Village life: needs, jobs and emergencies. Every job is real work in the world: walk to the
 // thing, spend time doing it, carry the result to where it is used.
@@ -391,6 +391,13 @@ function arrive(world: World, s: Settler, findPath: PathFn): void {
       t.ticks = secs(world, s, TEND_S, s.skill.carer);
       return setState(world, s, "tending");
     }
+    case "inspect_stone": {
+      if (!pendingStoneVisit(world,s) || Math.hypot(s.x-t.tx,s.z-t.tz)>2.1 || nearestBurning(world.fire,t.tx,t.tz,5)) return finish(world,s);
+      const p=THANKS_STONES[t.ref===1?"violet":"hand"];
+      face(s,p.x,p.z);
+      t.ticks=2*SIM_HZ;
+      return setState(world,s,"resting");
+    }
     case "hearth_visit": {
       const w = hearthWitnessOf(world,s);
       if (!w || w.visitedAt !== null || Math.hypot(s.x-t.tx,s.z-t.tz)>2.1 || nearestBurning(world.fire,t.tx,t.tz,5)) return finish(world,s);
@@ -546,6 +553,11 @@ function complete(world: World, s: Settler, findPath: PathFn): void {
         remember(world, p, "was_tended", placeName(p.x, p.z), false, "grateful", s.id);
       }
       return finish(world, s);
+    }
+    case "inspect_stone": {
+      const record=pendingStoneVisit(world,s);
+      if (record) record.inspected={site:t.ref===1?"violet":"hand",at:world.tick};
+      return finish(world,s);
     }
     case "hearth_visit": {
       const w = hearthWitnessOf(world,s);
@@ -747,6 +759,16 @@ export function villageIdle(world: World, s: Settler, findPath: PathFn): void {
     if (!nearestBurning(world.fire,tx,tz,6)) {
       const path = findPath(s.x,s.z,tx,tz);
       if (path && !pathBurns(world,path) && beginTask(world,s,{kind:"hearth_visit",phase:0,tx,tz,ref:0,ticks:0},()=>path)) return;
+    }
+  }
+  if (pendingStoneVisit(world,s)) {
+    const hand={x:LAYOUT.mural.x+2.6,z:LAYOUT.mural.z,ref:0};
+    const violet={x:RIVAL_CAIRN.x+1.8,z:RIVAL_CAIRN.z,ref:1};
+    const nearest=[hand,violet].sort((a,b)=>Math.hypot(a.x-s.x,a.z-s.z)-Math.hypot(b.x-s.x,b.z-s.z));
+    for(const p of nearest){
+      if (nearestBurning(world.fire,p.x,p.z,6)) continue;
+      const path=findPath(s.x,s.z,p.x,p.z);
+      if (path && !pathBurns(world,path) && beginTask(world,s,{kind:"inspect_stone",phase:0,tx:p.x,tz:p.z,ref:p.ref,ticks:0},()=>path)) return;
     }
   }
   if (prayTask(world, s, findPath)) return;
