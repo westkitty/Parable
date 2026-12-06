@@ -30,3 +30,7 @@ When both beds bloom, pick up the golden basket from the head of the garden. Set
 ## Ash & Timber
 
 When a home burns down, two pale stones appear on its approach. Click between them to inspect the work. Let the fire die or put it out, set timber at the stones, and watch a villager finish the roof. A full delivery supplies materials; it does not skip the builder. The year's closing account counts repairs without erasing the loss. A villager looking at a weather fire no longer blames you merely because you cast Fire somewhere else. [Design assessment](DESIGN_READBACK.md)
+
+## The Rival's Answer
+
+After the first violet fire, your first effective defense can draw one reply. Rain pulls the rival toward the wheat; a working ward or a laid firebreak draws it toward the granary. Find the hovering violet shards and click the ground beneath them to read the threat. You have time to soak or shelter that ground before it lands. Merely holding a cloud does not count. The warning waits while you visit the Far Reach; it carries through the current save. The granary only loses actual food while it burns, and rain can still help wheat after a strike.
