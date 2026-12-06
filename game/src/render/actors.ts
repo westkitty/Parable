@@ -9,11 +9,33 @@ import { Particles } from "./particles";
 
 const LOG_SCALE = 3.2;
 
+function buildHarvestBasket(): THREE.Group {
+  const group = new THREE.Group();
+  const wicker = new THREE.MeshStandardMaterial({ color: "#91623b", roughness: 0.9 });
+  const edge = new THREE.MeshStandardMaterial({ color: "#e4b470", roughness: 0.83 });
+  const grain = new THREE.MeshStandardMaterial({ color: "#f9d28b", roughness: 0.75 });
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(1.34,0.62,1.0),wicker);
+  shell.position.y=-0.12;group.add(shell);
+  for(const dy of [-0.32,-0.1,0.14]){
+    const band=new THREE.Mesh(new THREE.BoxGeometry(1.38,0.08,1.04),edge);
+    band.position.y=dy;group.add(band);
+  }
+  const seed=new THREE.DodecahedronGeometry(0.24,0);
+  for(let i=0;i<12;i++){
+    const top=new THREE.Mesh(seed,grain);
+    top.position.set((i%4-1.5)*0.29,0.18+Math.sin(i*2)*0.06,(Math.floor(i/4)-1)*0.28);
+    top.scale.set(1,0.65,0.8);top.rotation.y=i; group.add(top);
+  }
+  group.name="Far Reach harvest basket";
+  return group;
+}
+
 export class ItemViews {
   readonly group = new THREE.Group();
   private views = new Map<number, THREE.Object3D>();
   private logProto!: THREE.Object3D;
   private fireProto!: THREE.Object3D;
+  private basketProto = buildHarvestBasket();
   private stoneProto!: THREE.Object3D;
   private fireLight = new THREE.PointLight(new THREE.Color("#ff8a33"), 0, 18, 1.5);
   private t = 0;
@@ -72,7 +94,7 @@ export class ItemViews {
       live.add(item.id);
       let v = this.views.get(item.id);
       if (!v) {
-        v = (item.kind === "log" ? this.logProto : item.kind === "bellstone" ? this.stoneProto : this.fireProto).clone(true);
+        v = (item.kind === "log" ? this.logProto : item.kind === "bellstone" ? this.stoneProto : item.kind === "harvest-basket" ? this.basketProto : this.fireProto).clone(true);
         v.traverse((o) => {
           o.castShadow = item.kind !== "fireball";
           o.receiveShadow = item.kind !== "fireball";

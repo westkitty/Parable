@@ -1,6 +1,6 @@
 import type { Chapter } from "./chapter";
 
-export type ItemKind = "log" | "fireball" | "bellstone";
+export type ItemKind = "log" | "fireball" | "bellstone" | "harvest-basket";
 export type ItemState = "loose" | "held" | "carried" | "stacked" | "gone";
 
 export interface Item {
@@ -51,6 +51,7 @@ export type Job = "woodcutter" | "hauler" | "builder" | "farmer" | "water" | "ca
 export type Resource = "wood" | "food" | "water";
 
 export type MemoryKind =
+  | "saw_reach_gift"
   | "heard_aftermath"
   | "heard_dream"
   | "saw_firebreak"
@@ -365,6 +366,8 @@ export type WorldEvent =
   | { type: "island_mark"; painter: number }
   | { type: "island_shrine" }
   | { type: "island_garden" }
+  | { type: "island_freight"; item: number }
+  | { type: "island_provisions"; food: number }
   | { type: "island_rival_spark"; x: number; z: number; ignited: boolean }
   | { type: "chapter_telling"; speaker: number; count: number }
   | { type: "chapter_birth" }

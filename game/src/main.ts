@@ -1,4 +1,4 @@
-import { chooseMark, crossReach, finishStudy, HOME_WAY, island, localCost, pourStudy, REACH, REACH_BASIN, REACH_SHRINE, REACH_WAY, reserveStudy, upgradeStudy, type GodMark, type HeldCharge } from "./sim/island";
+import { BASKET_HALF_Y, GRANARY_RECEIVING, REACH_FREIGHT, chooseMark, crossReach, finishStudy, HOME_WAY, island, localCost, pourStudy, REACH, REACH_BASIN, REACH_SHRINE, REACH_WAY, reserveStudy, upgradeStudy, type GodMark, type HeldCharge } from "./sim/island";
 import { startChapter, BREAK, CATCH, SECOND_ALTAR, CHAPTER_FIRE } from "./sim/chapter";
 import { ChapterView } from "./render/chapter";
 import * as THREE from "three";
@@ -220,7 +220,7 @@ async function boot(): Promise<void> {
           }
           if (o.userData.itemId != null) {
             const it = getItem(world, o.userData.itemId as number);
-            if (it && (it.kind === "log" || it.kind === "bellstone") && (it.state === "loose" || it.state === "carried")) return { kind: "item", id: it.id };
+            if (it && (it.kind === "log" || it.kind === "bellstone" || it.kind === "harvest-basket") && (it.state === "loose" || it.state === "carried")) return { kind: "item", id: it.id };
             break;
           }
           o = o.parent;
@@ -231,7 +231,7 @@ async function boot(): Promise<void> {
       let best: Grabbable | null = null;
       let bestD = pickRadius();
       for (const it of world.items) {
-        if ((it.kind !== "log" && it.kind !== "bellstone") || (it.state !== "loose" && it.state !== "carried")) continue;
+        if ((it.kind !== "log" && it.kind !== "bellstone" && it.kind !== "harvest-basket") || (it.state !== "loose" && it.state !== "carried")) continue;
         const d = Math.hypot(it.p[0] - ground.x, it.p[2] - ground.z);
         if (d < bestD) {
           bestD = d;
@@ -271,6 +271,7 @@ async function boot(): Promise<void> {
         }
         if (teachGolemId !== null && it.kind === "log") taughtLog={id:it.id,x:it.p[0],z:it.p[2]};
         it.state = "held";
+        if (it.kind === "harvest-basket") it.restTicks = 0;
         it.claimedBy = null;
         it.godTouched = true;
         physics.sync(world);
@@ -331,7 +332,11 @@ async function boot(): Promise<void> {
           if (ax.lengthSq() < 1e-6) ax.set(0, 0, 1);
           ax.normalize().multiplyScalar(LOG_HALF_LENGTH);
           const hs = [0, 1, -1].map((k) => Math.max(terrainHeight(gp.x + ax.x * k, gp.z + ax.z * k), 0));
-          it.p = [gp.x, Math.max(...hs) + (it.kind === "log" ? LOG_RADIUS : 0.5) + 0.02, gp.z];
+          if (it.kind === "harvest-basket") {
+            it.q = [0, 0, 0, 1];
+            it.restTicks = 0;
+            it.p = [gp.x, Math.max(terrainHeight(gp.x,gp.z),0) + BASKET_HALF_Y + 0.08, gp.z];
+          } else it.p = [gp.x, Math.max(...hs) + (it.kind === "log" ? LOG_RADIUS : 0.5) + 0.02, gp.z];
           it.v = [0, 0, 0];
           it.w = [0, 0, 0];
           // Fresh dynamic body at the set-down point (no leftover kinematic motion).
@@ -444,14 +449,22 @@ async function boot(): Promise<void> {
     const a=island(world);
     if (a && world.chapter?.rival==="answered") {
       const gate=a.travel==="valley"?HOME_WAY:REACH_WAY;
+      if (a.travel==="reach" && a.harvest && !a.harvest.valley &&
+          Math.hypot(ground.x-REACH_FREIGHT.x,ground.z-REACH_FREIGHT.z)<2.1) {
+        chapterSays("Set the basket here, let it settle, then cross at the amber waystone.",REACH_FREIGHT.x,REACH_FREIGHT.z,6);
+        return true;
+      }
       if (Math.hypot(ground.x-gate.x,ground.z-gate.z)<3.4) {
         controller.safeRelease();
         const toward=a.travel==="valley"?"reach":"valley";
+        const cargoWasHere = a.harvest?.valley;
         if(crossReach(world,toward)) {
           travelling=true;
           const p=toward==="reach"?REACH:HOME_WAY;
           const done=()=>{ travelling=false; chapterSays(toward==="reach"?
             "The Far Reach. Build at the green ring, or follow the stepping stones to the dry garden.":
+            a.harvest?.valley && !cargoWasHere ? "The basket came through. Set it on the receiving stones beside the granary cart." :
+            a.harvest?.receivedAt === null && !a.harvest.valley ? "The basket stayed behind. Rest it on the amber freight stones before crossing." :
             "Back in the valley. What you changed in the Reach stays there.",p.x,p.z,7); };
           if(a.calmCamera) { rig.set({tx:p.x,tz:p.z,yaw:rig.yaw,dist:27});done(); }
           else rig.flyTo={target:new THREE.Vector3(p.x,0,p.z),dist:27,yaw:rig.yaw,t:0,dur:1.1,from:rig.state(),done};
@@ -461,12 +474,19 @@ async function boot(): Promise<void> {
       if (a.travel==="reach" && Math.hypot(ground.x-REACH_BASIN.x,ground.z-REACH_BASIN.z)<4.8) {
         const beds=a.rainGarden?.filter(b=>b.bloomed).length ?? 0;
         const planted=a.rainGarden?.some(b=>b.plantedAt!==null && !b.bloomed);
-        const line=beds===2 ? "The flowers held, even after the cloud moved on." :
+        const line=beds===2 ? a.harvest?.receivedAt != null ? "The garden stays in bloom. Its harvest is already at the granary." :
+          a.harvest?.valley ? "The harvest is waiting in the valley. Look beside the blue waystone." :
+          "Carry the harvest basket to the amber freight stones by the waystone. Set it down before you cross." :
           planted ? "The seeds have taken. Give them a moment." :
           beds===1 ? "One bed is still dry. Set the cloud over the pale stones." :
           world.learned.includes("rain") ? "Set a Rain cloud over the basin between both beds." :
           "These seeds need rain. The bell cradle in the valley can teach you the glyph.";
         chapterSays(line,REACH_BASIN.x,REACH_BASIN.z,7);
+        return true;
+      }
+      if (a.travel==="valley" && a.harvest?.valley && Math.hypot(ground.x-GRANARY_RECEIVING.x,ground.z-GRANARY_RECEIVING.z)<2.6) {
+        chapterSays(a.harvest.receivedAt===null ? "Set the basket on these stones. The food will go into the granary." :
+          "This is where the Far Reach harvest came in.",GRANARY_RECEIVING.x,GRANARY_RECEIVING.z,6);
         return true;
       }
       if(a.travel==="reach" && Math.hypot(ground.x-REACH_SHRINE.x,ground.z-REACH_SHRINE.z)<3.4) {
@@ -839,6 +859,11 @@ async function boot(): Promise<void> {
       } else if (e.type==="island_mark") {
         const painter=settlerOf(e.painter), m=LAYOUT.mural;
         chapterSays(`${painter?.name??"A villager"}: I have painted your mark on the wall.`,m.x,m.z,5);
+      } else if (e.type==="island_freight") {
+        physics.remove(e.item); physics.sync(world);
+      } else if (e.type==="island_provisions") {
+        chapterSays("The Far Reach harvest put six meals in the village store.",GRANARY_RECEIVING.x,GRANARY_RECEIVING.z,7);
+        note(`Far Reach provisions +${e.food}`);
       } else if (e.type==="island_garden") {
         if (island(world)?.travel==="reach") chapterSays("The Far Reach is in flower.",REACH_BASIN.x,REACH_BASIN.z,5);
       } else if (e.type==="island_shrine") {

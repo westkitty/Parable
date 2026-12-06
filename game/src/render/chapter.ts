@@ -1,4 +1,4 @@
-import { HOME_WAY, REACH_WAY, REACH_SHRINE } from "../sim/island";
+import { GRANARY_RECEIVING, HOME_WAY, REACH_WAY, REACH_SHRINE, REACH_FREIGHT, VALLEY_FREIGHT } from "../sim/island";
 import * as THREE from "three";
 import { ReachGarden } from "./reach-garden";
 import { drawGesture } from "./glyphs";
@@ -28,10 +28,23 @@ export class ChapterView {
   private reachArch = this.ring(REACH_WAY,2.0,"#f1c88b");
   private reachAltar = this.ring(REACH_SHRINE,2.15,"#95f1d4");
   private garden=new ReachGarden();
+  private freight=this.ring(REACH_FREIGHT,1.53,"#f5cb85");
+  private homeFreight=this.ring(VALLEY_FREIGHT,1.28,"#a4dfef");
+  private receiving=this.ring(GRANARY_RECEIVING,1.57,"#f5cb85");
+  private freightSlates=new THREE.Group();
   private waystones = new THREE.Group();
   constructor(scene: THREE.Scene) {
     scene.add(this.group);
-    this.group.add(this.garden.group);
+    this.group.add(this.garden.group,this.freightSlates);
+    const slab = new THREE.BoxGeometry(0.58,0.18,0.92);
+    for (const p of [REACH_FREIGHT, VALLEY_FREIGHT, GRANARY_RECEIVING]) {
+      for (const dx of [-1.43,1.43]) {
+        const m = new THREE.Mesh(slab,cairn);
+        m.position.set(p.x+dx,terrainHeight(p.x+dx,p.z)+0.04,p.z);
+        m.rotation.y=dx*0.12;m.receiveShadow=true;
+        this.freightSlates.add(m);
+      }
+    }
     const stone = new THREE.DodecahedronGeometry(1, 0);
     const buildStone = (p: Point, scale: [number, number, number], material = stony, offset = 0) => {
       const m = new THREE.Mesh(stone, material);
@@ -120,6 +133,10 @@ export class ChapterView {
     this.reachAltar.visible=ways;
     this.reachAltar.material.opacity=c.island?.shrineBuilt?0.98:0.42;
     this.waystones.visible=ways;
+    this.freightSlates.visible=!!c.island?.harvest;
+    this.freight.visible=!!c.island?.harvest && !c.island.harvest.valley;
+    this.homeFreight.visible=c.island?.harvest?.valley===true && c.island.harvest.receivedAt===null;
+    this.receiving.visible=this.homeFreight.visible;
     this.garden.update(ways && (c.island?.crossings??0)>0,world.tick,c.island?.rainGarden);
     this.offering.visible = c.opened && c.rival === "waiting";
     this.catchRing.visible = c.rival === "diverted" && !c.bellFlight;

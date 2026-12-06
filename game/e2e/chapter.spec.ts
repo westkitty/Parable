@@ -5,7 +5,7 @@ type Point = { x: number; y: number };
 type Snapshot = { charge: {tier:number}|null;  handVisible: boolean; learned: string[]; heldCloud: number | null; shrine: {awakened:boolean}; chapter: {opened:boolean; hearers:number[]; rival:string; fireStarted:boolean; firstAid:string|null; island?: {symbol:string|null; painted:string|null; travel:string; crossings:number; ritualStudy:boolean}} };
 const chapter = (page: Parameters<typeof boot>[0]) => hook<Snapshot>(page,"village");
 
-test("first chapter: hear the dream, answer the rival with two actual carries, learn Rain put out a real fire and tend the Far Reach", async ({page}, info) => {
+test("first chapter: hear the dream, answer the rival with two actual carries, learn Rain put out a real fire and haul the Far Reach harvest", async ({page}, info) => {
   const errors: string[] = [];
   page.on("pageerror", e=>errors.push(e.message));
   await boot(page, "&chapter=1");
@@ -19,11 +19,11 @@ test("first chapter: hear the dream, answer the rival with two actual carries, l
   await hook(page,"setCamera",{tx:-44,tz:-43,yaw:0,dist:25});
   await frames(page,3);
   const bell=await hook<number>(page,"itemOfKind","bellstone");
-  const place = async (x:number,z:number) => {
-    const p=await hook<Point>(page,"itemScreen",bell);
+  const place = async (x:number,z:number,id=bell) => {
+    const p=await hook<Point>(page,"itemScreen",id);
     await page.mouse.move(p.x,p.y);
     await page.mouse.down({button:"right"});
-    expect((await state(page)).held?.id).toBe(bell);
+    expect((await state(page)).held?.id).toBe(id);
     const a=await hook<Point>(page,"groundScreen",x,z);
     await page.mouse.move(a.x,a.y,{steps:6});
     await page.waitForTimeout(350);
@@ -108,7 +108,35 @@ test("first chapter: hear the dream, answer the rival with two actual carries, l
   await waitFor(page,blooms,20000);
   await expect(page.locator(".chapter-voice")).toHaveText("The Far Reach is in flower.");
   await page.screenshot({path:info.outputPath("07-rain-garden-in-flower.jpg"),type:"jpeg"});
+  const basket=await hook<number>(page,"itemOfKind","harvest-basket");
+  expect(basket).toBeGreaterThan(0);
+  await hook(page,"setCamera",{tx:51,tz:-41,yaw:0,dist:33});
+  await frames(page,4);
+  await place(55.4,-49,basket);
+  await page.screenshot({path:info.outputPath("08-harvest-at-amber-stones.jpg"),type:"jpeg"});
   await way(52.5,-49,"valley");
+  await waitFor(page,"window.__parable.village().chapter.island.harvest.valley",20000);
+  expect(await hook<number>(page,"itemOfKind","harvest-basket")).toBe(basket);
+  const food=await hook<{food:number}>(page,"village");
+  await hook(page,"setCamera",{tx:23,tz:-17,yaw:0,dist:27});
+  await frames(page,3);
+  const from=await hook<Point>(page,"itemScreen",basket);
+  await page.mouse.move(from.x,from.y);
+  await page.mouse.down({button:"right"});
+  expect((await state(page)).held?.id).toBe(basket);
+  // Camera jump is a repeatability shortcut; the carry and delivery use the real pointer.
+  await hook(page,"setCamera",{tx:29,tz:13.8,yaw:0,dist:26});
+  await frames(page,3);
+  const cart=await hook<Point>(page,"groundScreen",28.9,13.8);
+  await page.mouse.move(cart.x,cart.y,{steps:6});
+  await page.waitForTimeout(400);
+  await page.mouse.up({button:"right"});
+  await hook(page,"stepTicks",28);
+  await frames(page,3);
+  await waitFor(page,"window.__parable.village().chapter.island.harvest.receivedAt !== null",20000);
+  expect((await hook<{food:number}>(page,"village")).food).toBeGreaterThanOrEqual(food.food+6);
+  expect((await state(page)).items.find((i:{id:number})=>i.id===basket).state).toBe("gone");
+  await page.screenshot({path:info.outputPath("09-granary-received.jpg"),type:"jpeg"});
   await way(26,-19,"reach");
   await waitFor(page,blooms);
   await way(52.5,-49,"valley");

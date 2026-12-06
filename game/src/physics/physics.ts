@@ -117,6 +117,8 @@ export class Physics {
             .setRestitution(0.1)
         : item.kind === "bellstone"
           ? RAPIER.ColliderDesc.ball(0.55).setDensity(2.4).setFriction(1).setRestitution(0.05)
+          : item.kind === "harvest-basket"
+            ? RAPIER.ColliderDesc.cuboid(0.67, 0.43, 0.5).setDensity(0.65).setFriction(0.95).setRestitution(0.02)
           : RAPIER.ColliderDesc.ball(FIREBALL_RADIUS).setDensity(0.4).setSensor(false);
     this.world.createCollider(col, body);
     this.bodies.set(item.id, body);

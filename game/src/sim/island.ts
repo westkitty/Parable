@@ -3,10 +3,9 @@ import type { Miracle } from "../input/gesture";
 import { shiftBelief, witnesses } from "./belief";
 import { fireCellIndex, igniteAt } from "./fire";
 import { remember } from "./settler";
-import { LAYOUT } from "./terrain";
-import type { World } from "./types";
+import { inBounds, isWater, LAYOUT, terrainHeight } from "./terrain";
+import type { Item, World } from "./types";
 import { addItem } from "./world";
-import { terrainHeight } from "./terrain";
 
 export const MARKS = ["reed", "sun", "fork"] as const;
 export type GodMark = typeof MARKS[number];
@@ -18,6 +17,12 @@ export const REACH_SHRINE = { x: 47.5, z: -45 };
 // The beds straddle a shared catchment: one well-placed cloud can water both.
 export const REACH_BEDS = [{ x: 46.5, z: -36.5 }, { x: 51.5, z: -36.5 }] as const;
 export const REACH_BASIN = { x: 49, z: -36.5 };
+export const REACH_BASKET = { x: 49, z: -34.2 };
+export const REACH_FREIGHT = { x: 55.4, z: -49 };
+export const VALLEY_FREIGHT = { x: 23.8, z: -17.1 };
+export const GRANARY_RECEIVING = { x: 28.9, z: 13.8 };
+export const REACH_PROVISIONS = 6;
+export const BASKET_HALF_Y = 0.43;
 export const REACH_SOAK_TICKS = SIM_HZ * 2;
 export const REACH_GROW_TICKS = SIM_HZ * 6;
 export interface RainBed { watered: number; plantedAt: number | null; bloomed: boolean }
@@ -38,6 +43,7 @@ export interface IslandProgress {
   recovery: number;
   intervention: number;
   rainGarden?: [RainBed, RainBed];
+  harvest?: { item: number; valley: boolean; receivedAt: number | null };
 }
 
 export function island(world: World): IslandProgress | null {
@@ -71,6 +77,13 @@ export function paintChosenMark(world: World, painter: number): void {
 export function crossReach(world: World, toward: "valley" | "reach"): boolean {
   const a = island(world);
   if (!a || world.chapter?.rival !== "answered" || a.travel === toward) return false;
+  if (toward === "valley" && a.harvest && !a.harvest.valley && a.harvest.receivedAt === null) {
+    const basket = world.items.find(i => i.id === a.harvest!.item);
+    if (basket && atFreight(basket, REACH_FREIGHT, 1.75)) {
+      a.harvest.valley = true;
+      placeBasket(world, basket, VALLEY_FREIGHT);
+    }
+  }
   a.travel = toward;
   if (a.crossings === 0 && toward === "reach") {
     for (const [dx,dz] of [[-5,2],[3,4]]) {
@@ -112,6 +125,48 @@ export function stepReachGarden(world: World): void {
     const wet = world.clouds.some(c => !c.held && c.ttl > 0 && Math.hypot(c.x-p.x, c.z-p.z) < RAIN_RADIUS);
     if (wet && ++bed.watered >= REACH_SOAK_TICKS) bed.plantedAt = world.tick;
   }
+}
+
+function placeBasket(world: World, item: Item, p: {x:number;z:number}): void {
+  item.p = [p.x, terrainHeight(p.x,p.z)+BASKET_HALF_Y+0.1, p.z];
+  item.q = [0,0,0,1];
+  item.v = [0,0,0]; item.w = [0,0,0];
+  item.state = "loose"; item.restTicks = 0; item.godTouched = false;
+  world.events.push({ type: "island_freight", item: item.id });
+}
+
+function atFreight(b: Item, p: {x:number;z:number}, radius: number): boolean {
+  return b.kind === "harvest-basket" && b.state === "loose" && b.godTouched && b.restTicks >= 8 &&
+    Math.hypot(b.p[0]-p.x,b.p[2]-p.z) <= radius && b.p[1] <= terrainHeight(b.p[0],b.p[2])+1.2;
+}
+
+/** One basket per year. Carry and set down both legs; freight does not teleport merely on approach. */
+export function stepReachHarvest(world: World): void {
+  const a = world.chapter?.island;
+  if (!a?.rainGarden?.every(b => b.bloomed) || world.outcome?.ended) return;
+  if (!a.harvest) {
+    const p = REACH_BASKET;
+    const b = addItem(world,"harvest-basket",p.x,terrainHeight(p.x,p.z)+BASKET_HALF_Y+0.13,p.z);
+    a.harvest = { item: b.id, valley: false, receivedAt: null };
+  }
+  const h = a.harvest;
+  if (h.receivedAt !== null) return;
+  const b = world.items.find(i => i.id === h.item);
+  if (!b || b.state !== "loose") return;
+  if (b.p[1] < -1.3 || !inBounds(b.p[0],b.p[2],1) || (b.restTicks > 20 && isWater(b.p[0],b.p[2]))) {
+    placeBasket(world,b,h.valley ? VALLEY_FREIGHT : REACH_BASKET);
+    return;
+  }
+  if (!h.valley || a.travel !== "valley" || !atFreight(b,GRANARY_RECEIVING,1.65)) return;
+  b.state = "gone";
+  b.claimedBy = null;
+  world.granary.food += REACH_PROVISIONS;
+  h.receivedAt = world.tick;
+  for (const s of witnesses(world,GRANARY_RECEIVING.x,GRANARY_RECEIVING.z,12)) {
+    remember(world,s,"saw_reach_gift","the granary",true,"grateful");
+    shiftBelief(world,s,"you brought food from the Far Reach",{g:7});
+  }
+  world.events.push({ type: "island_provisions", food: REACH_PROVISIONS });
 }
 
 export function localCost(world: World, kind: Miracle, base: number, x: number, z: number): number {
