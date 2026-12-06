@@ -1,7 +1,7 @@
 import { SIM_HZ } from "../config";
 import { witnesses } from "./belief";
 import { nearestBurning } from "./fire";
-import { lineOfSight } from "./settler";
+import { lineOfSight, remember } from "./settler";
 import { LAYOUT } from "./terrain";
 import type { Settler, World } from "./types";
 
@@ -15,6 +15,7 @@ type Deed = "rescue" | "harvest";
 export type HearthWitness = {
   actor: Actor; settler: number; seenAt: number; visitedAt: number | null;
   revised?: { from: Actor; firstSeenAt: number; firstVisitAt: number; deed: Deed };
+  telling?: { listener: number; at: number };
 };
 
 function canSee(s: Settler, x: number, z: number): boolean {
@@ -52,4 +53,22 @@ export function witnessHearthRescue(world: World, actor: HearthWitness["actor"],
 export function hearthWitnessOf(world: World, s: Settler): HearthWitness | undefined {
   const w = world.chapter?.hearthWitness;
   return w?.settler === s.id ? w : undefined;
+}
+
+/** Someone can pass this story on, but overhearing it is not a firsthand act of faith. */
+export function stepHearthStory(world: World): void {
+  const w=world.chapter?.hearthWitness;
+  if (!w?.revised || w.visitedAt==null || w.telling || world.outcome?.ended ||
+      world.tick-w.visitedAt<5*SIM_HZ || world.tick%SIM_HZ!==0) return;
+  const s=world.settlers.find(q=>q.id===w.settler);
+  if (!s?.alive || s.state!=="idle" || s.task || nearestBurning(world.fire,s.x,s.z,8)) return;
+  const eligible = (q:Settler) => q.id!==s.id &&
+    ["idle","walking","returning","resting"].includes(q.state) &&
+    lineOfSight(s.x,s.z,q.x,q.z) &&
+    !q.memories.some(m=>(m.kind==="saw_rival_protect" || m.kind==="saw_rain_quench" || m.kind==="saw_reach_gift") && m.tick>=w.seenAt);
+  const q=witnesses(world,s.x,s.z,4.2).filter(eligible)
+    .sort((a,b)=>Math.hypot(a.x-s.x,a.z-s.z)-Math.hypot(b.x-s.x,b.z-s.z)||a.id-b.id)[0];
+  if (!q) return;
+  w.telling={listener:q.id,at:world.tick};
+  remember(world,q,"heard_second_walk","the village",false,"calm",s.id);
 }

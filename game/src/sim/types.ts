@@ -57,6 +57,7 @@ export type MemoryKind =
   | "saw_rival_protect"
   | "blocked_rival"
   | "saw_reach_gift"
+  | "heard_second_walk"
   | "heard_aftermath"
   | "heard_dream"
   | "saw_firebreak"

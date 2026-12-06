@@ -60,6 +60,7 @@ const FEELING_WORD: Record<Feeling, string> = {
 function reasonText(world: World, m: Memory): string {
   const who = m.about != null ? (getSettler(world, m.about)?.name ?? "a friend") : "a friend";
   switch (m.kind) {
+    case "heard_second_walk": return `${who} told me why they thanked both. I did not see it myself.`;
     case "heard_aftermath": return "I heard what the Hand did. I did not see it myself.";
     case "saw_rival_protect": return "The violet presence put out the fire at the near cottage.";
     case "saw_rival_answer": return `I saw the violet presence strike ${m.place}.`;
@@ -171,8 +172,11 @@ export function describeDetail(world: World, s: Settler): string {
     (s.state === "praying" ? `Giving thanks at ${place}.` : `Going to ${place} to give thanks.`) :
     (witness.visitedAt === null ? `Saw who saved the cottage. Wants to give thanks at ${place}.` :
       `Remembers who saved the cottage. Gave thanks at ${place}.`) : "";
+  const told = world.chapter?.hearthWitness;
+  const report = told?.telling?.listener===s.id ?
+    `Heard ${getSettler(world,told.settler)?.name ?? "a neighbour"}'s story. Did not witness both deeds.` : "";
   const fam = s.relationships.filter((r) => r.kind === "family").map((r) => getSettler(world, r.id)?.name).filter(Boolean);
-  return [parts.join(", "), belief, thanks, revised, fam.length ? `lives with ${fam.join(" and ")}` : ""].filter(Boolean).join(" · ");
+  return [parts.join(", "), belief, thanks, revised, report, fam.length ? `lives with ${fam.join(" and ")}` : ""].filter(Boolean).join(" · ");
 }
 
 export function setState(world: World, s: Settler, state: SettlerState): void {

@@ -45,3 +45,7 @@ This is one person's response, not village conversion. They do not generate pray
 ## A Second Look
 
 One grateful walk was a better signal than a meter, but treating the first rescuer as permanent still felt arbitrary. A named observer who has finished that first visit can now reconsider after seeing the other god deliver real help. The earlier deed remains part of their story. The actual Far Reach food delivery or a later successful cottage rescue can change where they choose to go next. No credit for merely carrying the basket or holding a cloud, no change if the named witness is absent, and no power or faction flip. This is competing actions, not a conversion rule. The temple still owns any future formal allegiance.
+
+## Word Around the Village
+
+Belief should travel through people, not a global meter. A villager who completed both walks can tell one nearby neighbour afterward. The listener can report that they heard it, not that they saw it. No rumour awards worship, changes the listener's allegiance, or travels when the speaker is working or in danger. This separates the first witness's decision from the spread of their account.
